@@ -26,6 +26,8 @@ scoop bucket add extras
 scoop install extras/protobuf main/llvm
 ```
 
+首次构建还需将 [EasyTier 对应版本的 Packet.dll](https://github.com/EasyTier/EasyTier/tree/0d9c52b169dc2112687ddefcf571cd01d383193c/easytier/third_party) 放入 `third_party/<Rust 架构>/`（x64 选 `x86_64`）。构建时会复制到程序旁。该文件属于 Npcap，不随仓库分发，发布前请确认分发授权。
+
 重开终端，在项目根目录运行：
 
 ```powershell

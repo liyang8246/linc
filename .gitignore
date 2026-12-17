@@ -1,4 +1,5 @@
 /target/
+/third_party/*/Packet.dll
 /EasyTier.exe
 /preview.png
 /settings.png
