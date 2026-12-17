@@ -6,6 +6,21 @@ version = "0.1.0"
 [dependencies]
 cpui = { version = "0.3", features = ["png"] }
 zeno = "0.3"
+# EasyTier 2.7.1 未发布到 crates.io（最新 2.0.3），只能按 commit 固定 git 源。
+easytier = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
+easytier-core = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

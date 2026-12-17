@@ -1,0 +1,30 @@
+[
+  {
+    "name": "easytier",
+    "resolvedVersion": "2.7.1",
+    "repoUrl": "https://github.com/EasyTier/EasyTier.git",
+    "ref": "0d9c52b169dc2112687ddefcf571cd01d383193c",
+    "packagePath": "easytier"
+  },
+  {
+    "name": "easytier-core",
+    "resolvedVersion": "2.7.1",
+    "repoUrl": "https://github.com/EasyTier/EasyTier.git",
+    "ref": "0d9c52b169dc2112687ddefcf571cd01d383193c",
+    "packagePath": "easytier-core"
+  },
+  {
+    "name": "cpui",
+    "resolvedVersion": "0.3.0",
+    "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
+    "ref": "6987c46fff839ce23111bcb3754d167e0b4d6978",
+    "packagePath": "crates/cpui"
+  },
+  {
+    "name": "winc",
+    "resolvedVersion": "0.3.601",
+    "repoUrl": "https://github.com/DEEIX-AI/Winc.git",
+    "ref": "9c1c8756a399786ebfb417944fc7311e60552296",
+    "allowVersionDrift": true
+  }
+]

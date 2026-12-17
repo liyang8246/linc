@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "clonedeps": {
+      "commit": "bb85f0293870648c7232c3f84edadc877904cc44",
+      "computedHash": "fbb50570b21aef3452db85b2078c0995f1c9eec51e7324f90267a2771d6b10c8",
+      "installMode": "copy",
+      "skillPath": "skills/clonedeps/SKILL.md",
+      "source": "liyang8246/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
