@@ -1,4 +1,4 @@
-//! 把 EasyTier 依赖自带的 Windows 驱动 DLL 复制到可执行文件旁。
+//! 把项目随附的 Windows 驱动 DLL 复制到可执行文件旁。
 //! 运行时 wintun 按名字加载 wintun.dll，官方 GUI 也是把同一批文件作为资源随包发布。
 
 use std::env;

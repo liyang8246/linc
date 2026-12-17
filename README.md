@@ -14,10 +14,19 @@
 - 添加/连接/断开/删除网络；设备列表来自真实路由表（虚拟 IP、直连/中继、延迟）；状态栏流量由各连接统计差分得到；版本号取自 `easytier::VERSION`。
 - 虚拟网卡固定命名为 `Linc`（同时连接多个网络时依次为 `Linc 2`、`Linc 3`…，避免 wintun 网卡名冲突）。
 - 网络与应用配置写入 `%APPDATA%\Linc\config.json`（临时文件 + 重命名原子写；解析失败先备份为 `config.json.bak`）。日志在 `%APPDATA%\Linc\logs\easytier.log`，应用内可查看、刷新、复制路径。
-- Windows 启动时自动请求管理员权限（wintun 需要）；`build.rs` 会把 EasyTier 依赖自带的 `wintun.dll`、`Packet.dll`、`WinDivert*.sys` 复制到可执行文件旁。
+- Windows 启动时自动请求管理员权限。`build.rs` 从 `third_party` 复制对应架构的 [Wintun 0.14.1](https://www.wintun.net/builds/wintun-0.14.1.zip) 到可执行文件旁。发布时请附带 `wintun.dll` 和[预编译许可](third_party/WINTUN-LICENSE.txt)。
 - 只使用官方 `easytier` crate 的公开 API；界面采用 CPUI 的 `App::update` + `Waker` + mpsc 处理后台快照。
 
 ## 使用
+
+Windows 构建需要 Rust MSVC 和 Visual Studio C++ 构建工具。首次构建前用 Scoop 安装 Protobuf 和 LLVM：
+
+```powershell
+scoop bucket add extras
+scoop install extras/protobuf main/llvm
+```
+
+重开终端，在项目根目录运行：
 
 ```powershell
 cargo run
