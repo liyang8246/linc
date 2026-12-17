@@ -101,16 +101,11 @@ impl EasyTier {
                         action = Some(Action::Page(Page::Add));
                     }
                     ui.spacer();
-                    if ui
-                        .button("日志")
+                    ui.button("日志")
                         .icon(lucide!(SCROLL_TEXT, 0x475569))
                         .icon_only()
                         .ghost()
-                        .tooltip("日志")
-                        .clicked()
-                    {
-                        action = Some(Action::Page(Page::Logs));
-                    }
+                        .tooltip("日志");
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui.button("设置").icon_only().tooltip("设置");
@@ -159,7 +154,6 @@ impl EasyTier {
                     |ui| self.preferences(ui),
                 ),
                 Page::Network => self.network_config(ui),
-                Page::Logs => self.logs_page(ui),
                 Page::Devices => self.devices_page(ui),
             }
             let (tx, rx) = self
@@ -195,12 +189,7 @@ impl EasyTier {
                     self.selected = index;
                     self.page = Page::Devices;
                 }
-                Action::Page(page) => {
-                    self.page = page;
-                    if page == Page::Logs {
-                        self.reload_logs();
-                    }
-                }
+                Action::Page(page) => self.page = page,
             }
         }
     }

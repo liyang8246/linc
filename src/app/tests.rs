@@ -64,7 +64,6 @@ fn example() -> EasyTier {
         engine: None,
         events: None,
         engine_started: false,
-        log_text: String::new(),
         pending_toast: None,
     }
 }
@@ -83,12 +82,10 @@ fn preview() {
         (0, Page::Add, "five-peers"),
         (0, Page::Add, "batch"),
         (0, Page::Network, "network"),
-        (0, Page::Logs, "logs"),
     ] {
         let mut app = example();
         app.selected = selected;
         app.page = view;
-        app.log_text = "2026-01-01 INFO easytier started\n".into();
         if name == "single" {
             app.add.draft = Some(String::new());
         }

@@ -1,6 +1,5 @@
 mod add;
 mod devices;
-mod logs;
 mod settings;
 #[cfg(test)]
 mod tests;
@@ -18,13 +17,11 @@ enum Page {
     Settings,
     Network,
     Add,
-    Logs,
 }
 
 struct Paths {
     config: PathBuf,
     log_dir: PathBuf,
-    log_file: PathBuf,
 }
 
 struct NetworkEntry {
@@ -43,7 +40,6 @@ struct EasyTier {
     engine: Option<engine::Engine>,
     events: Option<Receiver<engine::Event>>,
     engine_started: bool,
-    log_text: String,
     pending_toast: Option<String>,
 }
 
@@ -51,14 +47,11 @@ pub fn run() -> Result<(), cpui::Error> {
     platform::ensure_elevated();
     let config_path = config::config_path();
     let (loaded, warning) = config::load(&config_path);
-    let log_dir = config::log_dir();
-    let log_file = log_dir.join("easytier.log");
     let mut app = EasyTier::new(
         loaded,
         Paths {
             config: config_path,
-            log_dir,
-            log_file,
+            log_dir: config::log_dir(),
         },
     );
     if warning.is_some() {
@@ -93,7 +86,6 @@ impl EasyTier {
             engine: None,
             events: None,
             engine_started: false,
-            log_text: String::new(),
             pending_toast: None,
         }
     }
