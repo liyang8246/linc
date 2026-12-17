@@ -1,0 +1,10 @@
+[package]
+name = "easytier-cpui"
+edition = "2024"
+version = "0.1.0"
+
+[dependencies]
+cpui = { version = "0.3", features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }

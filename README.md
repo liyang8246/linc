@@ -1,0 +1,21 @@
+<p align="center">
+  <img src="logo.png" width="96" alt="Linc">
+</p>
+
+<h1 align="center">Linc</h1>
+
+<p align="center">A lightweight, native desktop client for EasyTier.</p>
+
+<p align="center">Linc is pronounced /lɪŋk/, like <em>link</em>.</p>
+
+## Acknowledgement
+
+Linc is built with or inspired by the following projects:
+
+- [EasyTier/EasyTier](https://github.com/EasyTier/EasyTier): A peer-to-peer mesh VPN.
+- [DEEIX-AI/cpui](https://github.com/DEEIX-AI/cpui): A native Rust UI framework with CPU rendering.
+- [lucide-icons/lucide](https://github.com/lucide-icons/lucide): The icons used in Linc.
+
+## License
+
+[LGPL-3.0 license](https://www.gnu.org/licenses/lgpl-3.0.html)
