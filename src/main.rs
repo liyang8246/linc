@@ -1,12 +1,34 @@
 #![windows_subsystem = "windows"]
 use cpui::{App, Bitmap, Color, Options, Style, Theme, Ui};
 
-// Lucide 0.468.0，3× 透明 PNG，每个图标只解码一次。
+mod paths;
+
+// CPUI 的自定义按钮图标只接受 Bitmap，按使用尺寸的 3 倍栅格化。
+fn rasterize(path: &str, rgb: u32, size: u32) -> Bitmap {
+    use zeno::{Cap, Join, Mask, Stroke, Transform};
+    let side = size * 3;
+    let scale = side as f32 / 24.;
+    let width = if path == paths::DOT { 9.6 } else { 1.7 };
+    let (mask, _) = Mask::new(path)
+        .size(side, side)
+        .transform(Some(Transform::scale(scale, scale)))
+        .style(Stroke::new(width).join(Join::Round).cap(Cap::Round))
+        .render();
+    let [_, r, g, b] = rgb.to_be_bytes();
+    let rgba: Vec<_> = mask.into_iter().flat_map(|a| [r, g, b, a]).collect();
+    Bitmap::from_rgba(side, side, rgba).unwrap()
+}
+
 macro_rules! lucide {
-    ($name:literal) => {{
-        static ICON: std::sync::LazyLock<Bitmap> = std::sync::LazyLock::new(|| {
-            Bitmap::from_png(include_bytes!(concat!("../lucide/", $name, ".png"))).unwrap()
-        });
+    ($name:ident) => {
+        lucide!($name, 0x64748b)
+    };
+    ($name:ident, $rgb:expr) => {
+        lucide!($name, $rgb, 16)
+    };
+    ($name:ident, $rgb:expr, $size:expr) => {{
+        static ICON: std::sync::LazyLock<Bitmap> =
+            std::sync::LazyLock::new(|| rasterize(paths::$name, $rgb, $size));
         &*ICON
     }};
 }
@@ -118,9 +140,9 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, page: &mut Page) {
                 },
                 |ui| {
                     let rocket = if *startup {
-                        lucide!("rocket")
+                        lucide!(ROCKET, 0x2563eb)
                     } else {
-                        lucide!("rocket-off")
+                        lucide!(ROCKET)
                     };
                     ui.toggle(startup, "开机自启")
                         .icon(rocket)
@@ -132,7 +154,7 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, page: &mut Page) {
                 ui.container(Style::default().w(1).h(30).bg(t.border));
                 if ui
                     .button("网络配置")
-                    .icon(lucide!("settings-2"))
+                    .icon(lucide!(SETTINGS_2))
                     .icon_only()
                     .ghost()
                     .tooltip("网络配置")
@@ -142,7 +164,7 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, page: &mut Page) {
                 }
                 ui.container(Style::default().w(1).h(30).bg(t.border));
                 ui.button("分享网络")
-                    .icon(lucide!("share-2"))
+                    .icon(lucide!(SHARE_2))
                     .icon_only()
                     .ghost()
                     .tooltip("分享网络");
@@ -163,30 +185,30 @@ fn devices(ui: &mut Ui<'_>, tab: usize, online: bool) {
             .border(1, t.border)
             .rounded(12)
             .children(|ui| {
-                ui.image(lucide!("unplug")).size(34, 34);
+                ui.image(lucide!(UNPLUG, 0x94a3b8, 34)).size(34, 34);
                 ui.text("连接网络后可查看设备").text_size(13).muted();
             });
         return;
     }
-    let local = (lucide!("monitor"), "DESKTOP-LI", 1, 0);
+    let local = (lucide!(MONITOR), "DESKTOP-LI", 1, 0);
     let rows: &[_] = match tab {
         1 => &[
             local,
-            (lucide!("server"), "Build-Server", 6, 4),
-            (lucide!("hard-drive"), "Studio-NAS", 12, 3),
-            (lucide!("laptop"), "Design-Mac", 18, 4),
+            (lucide!(SERVER), "Build-Server", 6, 4),
+            (lucide!(HARD_DRIVE), "Studio-NAS", 12, 3),
+            (lucide!(LAPTOP), "Design-Mac", 18, 4),
         ],
         2 => &[
             local,
-            (lucide!("monitor"), "Player-02", 2, 4),
-            (lucide!("laptop"), "Legion-R9000", 7, 2),
+            (lucide!(MONITOR), "Player-02", 2, 4),
+            (lucide!(LAPTOP), "Legion-R9000", 7, 2),
         ],
         _ => &[
             local,
-            (lucide!("hard-drive"), "Synology-NAS", 2, 4),
-            (lucide!("laptop"), "MacBook-Pro", 3, 3),
-            (lucide!("smartphone"), "Pixel-8", 5, 2),
-            (lucide!("server"), "Ubuntu-Server", 8, 4),
+            (lucide!(HARD_DRIVE), "Synology-NAS", 2, 4),
+            (lucide!(LAPTOP), "MacBook-Pro", 3, 3),
+            (lucide!(SMARTPHONE), "Pixel-8", 5, 2),
+            (lucide!(SERVER), "Ubuntu-Server", 8, 4),
         ],
     };
     let [name_w, ip_w, link_w] = [220, 140, 120];
@@ -229,9 +251,9 @@ fn devices(ui: &mut Ui<'_>, tab: usize, online: bool) {
                         ui.text("—");
                     } else {
                         let (symbol, label, color) = if bars == 2 {
-                            (lucide!("radio-tower"), "中继", Color::hex(0xd97706))
+                            (lucide!(RADIO_TOWER, 0xd97706), "中继", Color::hex(0xd97706))
                         } else {
-                            (lucide!("cable"), "直连", Color::hex(0x059669))
+                            (lucide!(CABLE, 0x059669), "直连", Color::hex(0x059669))
                         };
                         ui.row().w(link_w).gap(6).children(|ui| {
                             ui.image(symbol).size(16, 16);
@@ -245,7 +267,7 @@ fn devices(ui: &mut Ui<'_>, tab: usize, online: bool) {
                         });
                     }
                     ui.spacer();
-                    ui.image(lucide!("chevron-right")).size(16, 16);
+                    ui.image(lucide!(CHEVRON_RIGHT)).size(16, 16);
                 });
             }
         });
@@ -284,7 +306,7 @@ impl AddForm {
     fn add_button(&mut self, ui: &mut Ui<'_>) {
         if ui
             .button("添加节点")
-            .icon(lucide!("plus-active"))
+            .icon(lucide!(PLUS, 0x2563eb))
             .link()
             .small()
             .clicked()
@@ -310,7 +332,7 @@ impl AddForm {
     fn peer_list(&mut self, ui: &mut Ui<'_>) {
         let count = self.peers.lines().filter(|s| !s.trim().is_empty()).count();
         ui.row().w_fill().h(38).gap(9).children(|ui| {
-            ui.image(lucide!("globe")).size(16, 16);
+            ui.image(lucide!(GLOBE)).size(16, 16);
             ui.text("节点地址").text_size(13);
             ui.spacer();
             if self.draft.is_some() {
@@ -357,11 +379,11 @@ impl AddForm {
                             continue;
                         }
                         ui.row().w_fill().h(height).gap(10).children(|ui| {
-                            ui.image(lucide!("plug")).size(16, 16);
+                            ui.image(lucide!(PLUG)).size(16, 16);
                             ui.text(address).text_size(13).w_fill().truncate();
                             if ui
                                 .button("移除节点")
-                                .icon(lucide!("x-muted"))
+                                .icon(lucide!(X))
                                 .icon_only()
                                 .small()
                                 .ghost()
@@ -399,7 +421,7 @@ impl AddForm {
                 .submitted();
             let add = ui
                 .button("添加节点")
-                .icon(lucide!("plus-active"))
+                .icon(lucide!(PLUS, 0x2563eb))
                 .icon_only()
                 .ghost()
                 .small()
@@ -408,7 +430,7 @@ impl AddForm {
                 .clicked();
             if ui
                 .button("取消添加")
-                .icon(lucide!("x-muted"))
+                .icon(lucide!(X))
                 .icon_only()
                 .ghost()
                 .small()
@@ -434,25 +456,25 @@ impl EasyTier {
             .gap(10)
             .children(|ui| {
                 group(ui, |ui| {
-                    setting_row(ui, 39, lucide!("network"), "网络名称", |ui| {
+                    setting_row(ui, 39, lucide!(NETWORK), "网络名称", |ui| {
                         ui.text_input(&mut form.name)
                             .placeholder("输入要创建或加入的网络名称")
                             .max_length(32)
                             .w(326);
                     });
                     divider(ui);
-                    setting_row(ui, 39, lucide!("key-round"), "网络密码", |ui| {
+                    setting_row(ui, 39, lucide!(KEY_ROUND), "网络密码", |ui| {
                         ui.text_input(&mut form.password)
                             .password()
                             .placeholder("输入网络密码")
                             .w(326);
                     });
                     divider(ui);
-                    setting_row(ui, 39, lucide!("monitor"), "本机名称", |ui| {
+                    setting_row(ui, 39, lucide!(MONITOR), "本机名称", |ui| {
                         ui.text_input(&mut form.node).placeholder("DESKTOP-LI").w(326);
                     });
                     divider(ui);
-                    setting_row(ui, 39, lucide!("rocket-off"), "开机自动连接", |ui| {
+                    setting_row(ui, 39, lucide!(ROCKET), "开机自动连接", |ui| {
                         ui.switch(&mut form.startup, "");
                     });
                 });
@@ -485,7 +507,7 @@ impl EasyTier {
     fn preferences(&mut self, ui: &mut Ui<'_>) {
         ui.column().w_fill().h_fill().p(16).gap(16).children(|ui| {
             group(ui, |ui| {
-                setting(ui, lucide!("languages"), "界面语言", |ui| {
+                setting(ui, lucide!(LANGUAGES), "界面语言", |ui| {
                     ui.select(
                         &mut self.language,
                         &[(0, "简体中文"), (1, "English"), (2, "繁體中文")],
@@ -493,21 +515,21 @@ impl EasyTier {
                     .w(164);
                 });
                 divider(ui);
-                setting(ui, lucide!("sun"), "外观", |ui| {
+                setting(ui, lucide!(SUN), "外观", |ui| {
                     ui.select(&mut self.appearance, &[(0, "浅色"), (1, "深色"), (2, "跟随系统")])
                         .w(164);
                 });
             });
             group(ui, |ui| {
-                setting(ui, lucide!("rocket-off"), "开机启动 EasyTier", |ui| {
+                setting(ui, lucide!(ROCKET), "开机启动 EasyTier", |ui| {
                     ui.switch(&mut self.launch, "");
                 });
                 divider(ui);
-                setting(ui, lucide!("panel-bottom"), "启动时最小化到托盘", |ui| {
+                setting(ui, lucide!(PANEL_BOTTOM), "启动时最小化到托盘", |ui| {
                     ui.switch(&mut self.tray, "");
                 });
                 divider(ui);
-                setting(ui, lucide!("x-muted"), "关闭窗口时", |ui| {
+                setting(ui, lucide!(X), "关闭窗口时", |ui| {
                     ui.select(
                         &mut self.close_action,
                         &[(0, "最小化到托盘"), (1, "退出 EasyTier")],
@@ -516,7 +538,7 @@ impl EasyTier {
                 });
             });
             group(ui, |ui| {
-                setting(ui, lucide!("log"), "日志级别", |ui| {
+                setting(ui, lucide!(SCROLL_TEXT), "日志级别", |ui| {
                     ui.select(
                         &mut self.log_level,
                         &[
@@ -529,7 +551,7 @@ impl EasyTier {
                     .w(164);
                 });
                 divider(ui);
-                setting(ui, lucide!("refresh-cw"), "自动检查更新", |ui| {
+                setting(ui, lucide!(REFRESH_CW), "自动检查更新", |ui| {
                     ui.switch(&mut self.updates, "");
                 });
             });
@@ -542,7 +564,7 @@ impl EasyTier {
             ui.row().h(50).gap(6).children(|ui| {
                 if ui
                     .button("返回")
-                    .icon(lucide!("arrow-left"))
+                    .icon(lucide!(ARROW_LEFT))
                     .icon_only()
                     .ghost()
                     .clicked()
@@ -553,7 +575,7 @@ impl EasyTier {
                 ui.text("网络配置").muted().text_size(12);
             });
             group(ui, |ui| {
-                setting(ui, lucide!("wifi"), "首选协议", |ui| {
+                setting(ui, lucide!(WIFI), "首选协议", |ui| {
                     ui.select(
                         &mut self.protocol[tab],
                         &[(0, "自动"), (1, "UDP"), (2, "TCP"), (3, "QUIC")],
@@ -561,15 +583,15 @@ impl EasyTier {
                     .w(130);
                 });
                 divider(ui);
-                setting(ui, lucide!("rocket-off"), "开机自动连接", |ui| {
+                setting(ui, lucide!(ROCKET), "开机自动连接", |ui| {
                     ui.switch(&mut self.startup[tab], "");
                 });
                 divider(ui);
-                setting(ui, lucide!("refresh-cw"), "断线自动重连", |ui| {
+                setting(ui, lucide!(REFRESH_CW), "断线自动重连", |ui| {
                     ui.switch(&mut self.reconnect[tab], "");
                 });
                 divider(ui);
-                setting(ui, lucide!("shield-check"), "数据加密", |ui| {
+                setting(ui, lucide!(SHIELD_CHECK), "数据加密", |ui| {
                     ui.switch(&mut self.encrypted[tab], "");
                 });
             });
@@ -641,9 +663,9 @@ impl App for EasyTier {
                     });
                     for (index, name) in TABS {
                         let dot = if self.online[index] {
-                            lucide!("dot")
+                            lucide!(DOT, 0x10b981)
                         } else {
-                            lucide!("dot-off")
+                            lucide!(DOT, 0x94a3b8)
                         };
                         let active = self.tab == index && matches!(self.page, Page::Devices | Page::Network);
                         let tab_theme = Theme {
@@ -675,16 +697,16 @@ impl App for EasyTier {
                     if ui.with_theme(action_theme, |ui| {
                         let add = ui.button("添加网络").icon_only().tooltip("添加网络");
                         if self.page == Page::Add {
-                            add.icon(lucide!("plus-active")).clicked()
+                            add.icon(lucide!(PLUS, 0x2563eb)).clicked()
                         } else {
-                            add.icon(lucide!("plus")).ghost().clicked()
+                            add.icon(lucide!(PLUS, 0x475569)).ghost().clicked()
                         }
                     }) {
                         self.page = Page::Add;
                     }
                     ui.spacer();
                     ui.button("日志")
-                        .icon(lucide!("scroll-text"))
+                        .icon(lucide!(SCROLL_TEXT, 0x475569))
                         .icon_only()
                         .ghost()
                         .tooltip("日志");
@@ -692,23 +714,29 @@ impl App for EasyTier {
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui.button("设置").icon_only().tooltip("设置");
                         if selected {
-                            gear.icon(lucide!("settings-active")).clicked()
+                            gear.icon(lucide!(SETTINGS, 0x2563eb)).clicked()
                         } else {
-                            gear.icon(lucide!("settings")).ghost().clicked()
+                            gear.icon(lucide!(SETTINGS, 0x475569)).ghost().clicked()
                         }
                     }) {
                         self.page = Page::Settings;
                     }
                     if ui
                         .button("最小化")
-                        .icon(lucide!("minus"))
+                        .icon(lucide!(MINUS, 0x000000))
                         .icon_only()
                         .ghost()
                         .clicked()
                     {
                         ui.minimize_window();
                     }
-                    if ui.button("关闭").icon(lucide!("x")).icon_only().ghost().clicked() {
+                    if ui
+                        .button("关闭")
+                        .icon(lucide!(X, 0x000000))
+                        .icon_only()
+                        .ghost()
+                        .clicked()
+                    {
                         ui.close_window();
                     }
                 });
@@ -758,7 +786,7 @@ impl App for EasyTier {
                                             .font_semibold();
                                         if ui
                                             .button("复制 IP")
-                                            .icon(lucide!("copy"))
+                                            .icon(lucide!(COPY))
                                             .icon_only()
                                             .ghost()
                                             .small()
@@ -776,7 +804,7 @@ impl App for EasyTier {
                                 if ui
                                     .button(if *online { "断开连接" } else { "连接网络" })
                                     .primary()
-                                    .icon(lucide!("power"))
+                                    .icon(lucide!(POWER, 0xffffff))
                                     .clicked()
                                 {
                                     *online = !*online;
@@ -788,7 +816,7 @@ impl App for EasyTier {
             }
             let online = &self.online[self.tab];
             ui.row().w_fill().h(28).px(12).gap(6).bg(panel).children(|ui| {
-                ui.image(lucide!("arrow-up")).size(16, 16);
+                ui.image(lucide!(ARROW_UP)).size(16, 16);
                 ui.text(if *online {
                     ["上传 1.28 MB/s", "上传 3.16 MB/s", "上传 86 KB/s"][self.tab]
                 } else {
@@ -796,7 +824,7 @@ impl App for EasyTier {
                 })
                 .text_size(12)
                 .muted();
-                ui.image(lucide!("arrow-down")).size(16, 16);
+                ui.image(lucide!(ARROW_DOWN)).size(16, 16);
                 ui.text(if *online {
                     ["下载 5.64 MB/s", "下载 9.72 MB/s", "下载 142 KB/s"][self.tab]
                 } else {
@@ -820,6 +848,14 @@ fn main() -> Result<(), cpui::Error> {
         .theme(theme())
         .icon(app.logo.clone());
     cpui::run(options, app)
+}
+
+#[test]
+fn rocket_stays_inside_canvas() {
+    let icon = lucide!(ROCKET);
+    let alpha = |x: usize, y: usize| icon.rgba()[(y * 48 + x) * 4 + 3];
+    assert!((0..48).all(|i| alpha(0, i) == 0 && alpha(i, 47) == 0));
+    assert!(alpha(8, 24) > 0);
 }
 
 #[test]
