@@ -5,7 +5,7 @@ mod settings;
 mod tests;
 mod view;
 
-use crate::{config, engine, platform};
+use crate::{config, engine};
 use add::AddForm;
 use cpui::{App, AppControl, Bitmap, Options, Ui};
 use std::path::PathBuf;
@@ -44,7 +44,6 @@ struct EasyTier {
 }
 
 pub fn run() -> Result<(), cpui::Error> {
-    platform::ensure_elevated();
     let config_path = config::config_path();
     let (loaded, warning) = config::load(&config_path);
     let mut app = EasyTier::new(

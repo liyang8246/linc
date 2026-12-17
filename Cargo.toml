@@ -24,3 +24,11 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[build-dependencies]
+embed-resource = "3.0"
+
+[[bin]]
+name = "easytier-cpui"
+path = "src/main.rs"
+test = false

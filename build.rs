@@ -18,4 +18,10 @@ fn main() {
     for dll in ["wintun.dll", "Packet.dll"] {
         fs::copy(format!("{src}/{dll}"), dest.join(dll)).unwrap();
     }
+    for file in ["app.rc", "app.manifest", "logo.ico"] {
+        println!("cargo:rerun-if-changed={file}");
+    }
+    embed_resource::compile_for("app.rc", ["easytier-cpui"], embed_resource::NONE)
+        .manifest_required()
+        .unwrap();
 }
