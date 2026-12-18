@@ -13,7 +13,7 @@ enum ToolsAction {
     Share,
 }
 
-fn network_tools(ui: &mut Ui<'_>, startup: &mut bool) -> ToolsAction {
+fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsAction {
     let t = ui.theme();
     let tools = Theme {
         radius: 0.,
@@ -24,7 +24,7 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool) -> ToolsAction {
     let mut action = ToolsAction::None;
     ui.row()
         .gap(0)
-        .w(94)
+        .w(if connected { 63 } else { 94 })
         .h(32)
         .bg(t.surface)
         .border(1, t.border)
@@ -50,16 +50,18 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool) -> ToolsAction {
                 },
             );
             ui.with_theme(tools, |ui| {
-                ui.container(Style::default().w(1).h(30).bg(t.border));
-                if ui
-                    .button("网络配置")
-                    .icon(lucide!(SETTINGS_2))
-                    .icon_only()
-                    .ghost()
-                    .tooltip("网络配置")
-                    .clicked()
-                {
-                    action = ToolsAction::Config;
+                if !connected {
+                    ui.container(Style::default().w(1).h(30).bg(t.border));
+                    if ui
+                        .button("网络配置")
+                        .icon(lucide!(SETTINGS_2))
+                        .icon_only()
+                        .ghost()
+                        .tooltip("网络配置")
+                        .clicked()
+                    {
+                        action = ToolsAction::Config;
+                    }
                 }
                 ui.container(Style::default().w(1).h(30).bg(t.border));
                 if ui
@@ -320,7 +322,8 @@ impl EasyTier {
                         });
                     });
                     ui.spacer();
-                    match network_tools(ui, &mut entry.net.startup) {
+                    let connected = matches!(entry.status.state, engine::State::Running);
+                    match network_tools(ui, &mut entry.net.startup, connected) {
                         ToolsAction::Config => open_config = true,
                         ToolsAction::Share => share = true,
                         ToolsAction::None => {}

@@ -104,19 +104,13 @@ impl EasyTier {
                 });
             });
             ui.container(Style::default().h(16));
-            group(ui, |ui| {
-                ui.row().w_fill().h(47).gap(9).children(|ui| {
-                    ui.spacer();
-                    if ui
-                        .button("删除网络")
-                        .icon(lucide!(X, 0xdc2626))
-                        .danger()
-                        .small()
-                        .clicked()
-                    {
-                        ask_delete = true;
-                    }
-                });
+            ui.row().w_fill().children(|ui| {
+                ui.spacer();
+                ask_delete = ui
+                    .button("删除网络")
+                    .icon(lucide!(TRASH, 0xffffff))
+                    .danger()
+                    .clicked();
             });
         });
 
