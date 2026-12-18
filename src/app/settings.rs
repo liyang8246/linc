@@ -95,7 +95,7 @@ impl EasyTier {
                     ui.select(&mut net.protocol, &config::Protocol::ALL).w(130);
                 });
                 divider(ui);
-                setting(ui, lucide!(ROCKET), "开机自动连接", |ui| {
+                setting(ui, lucide!(ROCKET), "随软件启动连接", |ui| {
                     ui.switch(&mut net.startup, "");
                 });
                 divider(ui);

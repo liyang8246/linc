@@ -10,10 +10,14 @@ pub(super) struct AddForm {
     name: String,
     password: String,
     node: String,
-    peers: String,
-    draft: Option<PeerDraft>,
-    editing: bool,
+    peers: AddressList,
     startup: bool,
+    advanced: bool,
+    options: [bool; 26],
+    subnets: AddressList,
+    tun: String,
+    mtu: String,
+    receive_limit: String,
 }
 
 const PEER_PROTOCOLS: [(&str, &str); 11] = [
@@ -30,10 +34,18 @@ const PEER_PROTOCOLS: [(&str, &str); 11] = [
     ("srv", ""),
 ];
 
-struct PeerDraft {
+#[derive(Default)]
+struct AddressList {
+    lines: String,
+    draft: Option<AddressDraft>,
+    editing: bool,
+}
+
+struct AddressDraft {
     protocol: (&'static str, &'static str),
     host: String,
     port: String,
+    prefix: String,
 }
 
 impl Default for AddForm {
@@ -42,61 +54,169 @@ impl Default for AddForm {
             name: String::new(),
             password: String::new(),
             node: String::new(),
-            peers: "tcp://public.easytier.top:11010".into(),
-            draft: None,
-            editing: false,
+            peers: AddressList {
+                lines: "tcp://public.easytier.top:11010".into(),
+                ..Default::default()
+            },
             startup: false,
+            advanced: false,
+            options: ADVANCED.map(|(_, checked, _)| checked),
+            subnets: AddressList::default(),
+            tun: String::new(),
+            mtu: "1380".into(),
+            receive_limit: String::new(),
         }
     }
 }
 
+const ADVANCED: [(&str, bool, &str); 26] = [
+    ("开启延迟优先模式", false, "优先选择延迟更低的路径"),
+    ("使用用户态协议栈", false, "在用户空间处理网络协议"),
+    ("禁用 IPv6", false, "不使用 IPv6 建立连接"),
+    ("自动获取公网 IPv6", false, "自动探测本机公网 IPv6 地址"),
+    ("启用 KCP 代理", false, "通过 KCP 代理 TCP 流量"),
+    ("禁用 KCP 输入", false, "拒绝传入的 KCP 代理连接"),
+    ("启用 QUIC 代理", false, "通过 QUIC 代理 TCP 流量"),
+    ("禁用 QUIC 输入", false, "拒绝传入的 QUIC 代理连接"),
+    ("禁用 P2P", false, "不主动建立点对点连接"),
+    ("仅 P2P", false, "只通过点对点连接传输数据"),
+    ("延迟 P2P", false, "有流量时再尝试直连"),
+    ("仅使用物理网卡", true, "避免通过虚拟网卡连接其他节点"),
+    ("无 TUN 模式", false, "不创建 TUN 虚拟网卡"),
+    ("启用出口节点", false, "允许其他节点通过本机访问外网"),
+    ("转发 RPC 包", false, "为其他节点转发 RPC 数据包"),
+    ("需要 P2P", false, "要求建立点对点连接"),
+    ("启用多线程", true, "使用多个线程处理网络任务"),
+    ("系统转发", false, "交由操作系统转发数据包"),
+    ("禁用加密", false, "不加密网络数据"),
+    ("禁用 TCP 打洞", false, "不通过 TCP 尝试穿透 NAT"),
+    ("禁用 UDP 打洞", false, "不通过 UDP 尝试穿透 NAT"),
+    ("UDP 广播中继", false, "在节点间中继 UDP 广播包"),
+    ("禁用 UPnP", false, "不使用 UPnP 自动映射端口"),
+    ("禁用对称 NAT 打洞", false, "不尝试穿透对称型 NAT"),
+    ("启用魔法 DNS", false, "通过节点名称解析虚拟 IP"),
+    ("启用私有模式", false, "限制其他网络的节点加入"),
+];
+
 impl AddForm {
-    fn add_button(&mut self, ui: &mut Ui<'_>) {
+    fn advanced_settings(&mut self, ui: &mut Ui<'_>) {
+        let arrow = if self.advanced {
+            lucide!(CHEVRON_DOWN)
+        } else {
+            lucide!(CHEVRON_RIGHT)
+        };
+        if ui.button("高级设置").icon(arrow).small().ghost().clicked() {
+            self.advanced = !self.advanced;
+        }
+        if !self.advanced {
+            return;
+        }
+        group(ui, |ui| {
+            for (row, pair) in self.options.chunks_mut(2).enumerate() {
+                if row > 0 {
+                    divider(ui);
+                }
+                ui.row().w_fill().h(39).gap(28).children(|ui| {
+                    for (col, checked) in pair.iter_mut().enumerate() {
+                        let (label, _, hint) = ADVANCED[row * 2 + col];
+                        ui.row().w_fill().children(|ui| {
+                            let text = ui.text(label).text_size(13).response();
+                            ui.tooltip(&text, hint);
+                            ui.spacer();
+                            ui.switch(checked, "");
+                        });
+                    }
+                });
+            }
+        });
+        group(ui, |ui| self.subnets.show(ui, true));
+        group(ui, |ui| {
+            setting_row(ui, 39, lucide!(ETHERNET_PORT), "TUN 接口名称", |ui| {
+                ui.text_input(&mut self.tun).placeholder("自动生成").w(326);
+            });
+            divider(ui);
+            setting_row(ui, 39, lucide!(RULER), "MTU", |ui| {
+                ui.text_input(&mut self.mtu).w(326);
+            });
+            divider(ui);
+            setting_row(ui, 39, lucide!(GAUGE), "实例接收限速", |ui| {
+                ui.text_input(&mut self.receive_limit)
+                    .placeholder("不限速")
+                    .w(326);
+            });
+        });
+    }
+}
+
+impl AddressList {
+    fn add_button(&mut self, ui: &mut Ui<'_>, label: &str) {
         if ui
-            .button("添加节点")
+            .button(label)
             .icon(lucide!(PLUS, 0x2563eb))
             .link()
             .small()
             .clicked()
         {
-            self.draft = Some(PeerDraft {
+            self.draft = Some(AddressDraft {
                 protocol: PEER_PROTOCOLS[0],
                 host: String::new(),
                 port: PEER_PROTOCOLS[0].1.into(),
+                prefix: "24".into(),
             });
         }
     }
 
-    fn confirm_peer(&mut self) {
+    fn confirm(&mut self, subnet: bool) {
         let draft = self.draft.take().unwrap();
         let address = draft.host.trim();
         let (protocol, default_port) = draft.protocol;
-        if !self.peers.is_empty() && !self.peers.ends_with('\n') {
-            self.peers.push('\n');
+        if !self.lines.is_empty() && !self.lines.ends_with('\n') {
+            self.lines.push('\n');
         }
-        if address.contains("://") {
-            self.peers.push_str(address);
+        if subnet {
+            self.lines.push_str(&format!("{address}/{}", draft.prefix));
+        } else if address.contains("://") {
+            self.lines.push_str(address);
         } else if default_port.is_empty() {
-            self.peers.push_str(&format!("{protocol}://{address}"));
+            self.lines.push_str(&format!("{protocol}://{address}"));
         } else {
             let (host, path) =
                 address.split_at(address.find(['/', '?', '#']).unwrap_or(address.len()));
-            self.peers
+            self.lines
                 .push_str(&format!("{protocol}://{host}:{}{path}", draft.port));
         }
     }
 
-    fn peer_list(&mut self, ui: &mut Ui<'_>) {
-        let count = self.peers.lines().filter(|s| !s.trim().is_empty()).count();
+    fn show(&mut self, ui: &mut Ui<'_>, subnet: bool) {
+        let (title, icon, item, add_label, remove_label, placeholder) = if subnet {
+            (
+                "子网代理",
+                lucide!(ROUTE),
+                lucide!(NETWORK),
+                "添加子网",
+                "移除子网",
+                "每行一个 CIDR 网段",
+            )
+        } else {
+            (
+                "初始节点",
+                lucide!(GLOBE),
+                lucide!(PLUG),
+                "添加节点",
+                "移除节点",
+                "每行一个初始节点",
+            )
+        };
+        let count = self.lines.lines().filter(|s| !s.trim().is_empty()).count();
         ui.row().w_fill().h(38).gap(9).children(|ui| {
-            ui.image(lucide!(GLOBE)).size(16, 16);
-            ui.text("节点地址").text_size(13);
+            ui.image(icon).size(16, 16);
+            ui.text(title).text_size(13);
             ui.spacer();
             if self.draft.is_some() {
                 return;
             }
             if count > 2 && !self.editing {
-                self.add_button(ui);
+                self.add_button(ui, add_label);
             }
             if self.draft.is_some() {
                 return;
@@ -111,11 +231,11 @@ impl AddForm {
             }
         });
         if self.editing {
-            ui.textarea(&mut self.peers)
+            ui.textarea(&mut self.lines)
                 .multiline(5)
                 .w_fill()
                 .h(110)
-                .placeholder("每行一个节点地址");
+                .placeholder(placeholder);
             ui.container(Style::default().h(8));
             return;
         }
@@ -134,21 +254,21 @@ impl AddForm {
                 .h(height * count.min(visible) as i32)
                 .gap(0)
                 .children(|ui| {
-                    for (i, address) in self.peers.lines().enumerate() {
+                    for (i, address) in self.lines.lines().enumerate() {
                         let address = address.trim();
                         if address.is_empty() {
                             continue;
                         }
                         ui.row().w_fill().h(height).gap(10).children(|ui| {
-                            ui.image(lucide!(PLUG)).size(16, 16);
+                            ui.image(item).size(16, 16);
                             ui.text(address).text_size(13).w_fill().truncate();
                             if ui
-                                .button("移除节点")
+                                .button(remove_label)
                                 .icon(lucide!(X))
                                 .icon_only()
                                 .small()
                                 .ghost()
-                                .tooltip("移除节点")
+                                .tooltip(remove_label)
                                 .clicked()
                             {
                                 remove = Some(i);
@@ -158,8 +278,8 @@ impl AddForm {
                 });
         }
         if let Some(index) = remove {
-            self.peers = self
-                .peers
+            self.lines = self
+                .lines
                 .lines()
                 .enumerate()
                 .filter_map(|(i, s)| (i != index).then_some(s))
@@ -172,15 +292,16 @@ impl AddForm {
         divider(ui);
         ui.row().w_fill().h(42).gap(8).children(|ui| {
             let Some(draft) = &mut self.draft else {
-                return self.add_button(ui);
+                return self.add_button(ui, add_label);
             };
             let old_port = draft.protocol.1;
             let options = PEER_PROTOCOLS.map(|p| (p, p.0));
-            if ui
-                .combobox(&mut draft.protocol, &options)
-                .w(106)
-                .disabled(draft.host.contains("://"))
-                .changed()
+            if !subnet
+                && ui
+                    .combobox(&mut draft.protocol, &options)
+                    .w(106)
+                    .disabled(draft.host.contains("://"))
+                    .changed()
                 && draft.port == old_port
             {
                 draft.port = draft.protocol.1.into();
@@ -188,11 +309,18 @@ impl AddForm {
             let mut enter = ui
                 .text_input(&mut draft.host)
                 .w_fill()
-                .placeholder("域名或 IP")
+                .placeholder(if subnet {
+                    "网段，例如 192.168.1.0"
+                } else {
+                    "域名或 IP"
+                })
                 .autofocus()
                 .submitted();
-            let needs_port = !draft.protocol.1.is_empty() && !draft.host.contains("://");
-            if needs_port {
+            let needs_port = !subnet && !draft.protocol.1.is_empty() && !draft.host.contains("://");
+            if subnet {
+                ui.text("/").muted();
+                enter |= ui.text_input(&mut draft.prefix).w(80).max_length(3).placeholder("掩码").submitted();
+            } else if needs_port {
                 enter |= ui
                     .text_input(&mut draft.port)
                     .w(80)
@@ -200,15 +328,19 @@ impl AddForm {
                     .placeholder("端口")
                     .submitted();
             }
-            let invalid = draft.host.trim().is_empty()
-                || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)));
+            let invalid = if subnet {
+                !matches!((draft.host.trim().parse::<std::net::IpAddr>(), draft.prefix.parse::<u8>()),
+                    (Ok(ip), Ok(bits)) if bits <= if ip.is_ipv4() { 32 } else { 128 })
+            } else {
+                draft.host.trim().is_empty() || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)))
+            };
             let add = ui
-                .button("添加节点")
+                .button(add_label)
                 .icon(lucide!(PLUS, 0x2563eb))
                 .icon_only()
                 .ghost()
                 .small()
-                .tooltip("添加节点")
+                .tooltip(add_label)
                 .disabled(invalid)
                 .clicked();
             if ui
@@ -222,7 +354,7 @@ impl AddForm {
             {
                 self.draft = None;
             } else if !invalid && (enter || add) {
-                self.confirm_peer();
+                self.confirm(subnet);
             }
         });
     }
@@ -240,72 +372,73 @@ impl EasyTier {
                 .py(10)
                 .gap(10)
                 .children(|ui| {
-                    group(ui, |ui| {
-                        setting_row(ui, 39, lucide!(NETWORK), "网络名称", |ui| {
-                            ui.text_input(&mut form.name)
-                                .placeholder("输入要创建或加入的网络名称")
-                                .max_length(32)
-                                .w(326);
+                    ui.scroll().w_fill().h_fill().gap(10).children(|ui| {
+                        ui.text("常规设置").muted().text_size(12);
+                        group(ui, |ui| {
+                            setting_row(ui, 39, lucide!(NETWORK), "网络名称", |ui| {
+                                ui.text_input(&mut form.name)
+                                    .placeholder("输入要创建或加入的网络名称")
+                                    .max_length(32)
+                                    .w(326);
+                            });
+                            divider(ui);
+                            setting_row(ui, 39, lucide!(KEY_ROUND), "网络密码", |ui| {
+                                ui.text_input(&mut form.password)
+                                    .password()
+                                    .placeholder("输入网络密码")
+                                    .w(326);
+                            });
+                            divider(ui);
+                            setting_row(ui, 39, lucide!(MONITOR), "本机名称", |ui| {
+                                ui.text_input(&mut form.node)
+                                    .placeholder("留空则使用系统主机名")
+                                    .w(326);
+                            });
+                            divider(ui);
+                            setting_row(ui, 39, lucide!(ROCKET), "随软件启动连接", |ui| {
+                                ui.switch(&mut form.startup, "");
+                            });
                         });
-                        divider(ui);
-                        setting_row(ui, 39, lucide!(KEY_ROUND), "网络密码", |ui| {
-                            ui.text_input(&mut form.password)
-                                .password()
-                                .placeholder("输入网络密码")
-                                .w(326);
-                        });
-                        divider(ui);
-                        setting_row(ui, 39, lucide!(MONITOR), "本机名称", |ui| {
-                            ui.text_input(&mut form.node)
-                                .placeholder("留空则使用系统主机名")
-                                .w(326);
-                        });
-                        divider(ui);
-                        setting_row(ui, 39, lucide!(ROCKET), "开机自动连接", |ui| {
-                            ui.switch(&mut form.startup, "");
-                        });
+                        group(ui, |ui| form.peers.show(ui, false));
+                        form.advanced_settings(ui);
                     });
-                    group(ui, |ui| form.peer_list(ui));
-                    ui.row()
-                        .w_fill()
-                        .h_fill()
-                        .items_end()
-                        .gap(8)
-                        .children(|ui| {
-                            ui.spacer();
-                            if ui
-                                .button("从剪贴板导入")
-                                .icon(lucide!(CLIPBOARD))
-                                .outline()
-                                .clicked()
-                                && let Some(text) = ui.clipboard_text()
-                                && let Ok(json) = BASE64_STANDARD.decode(text.trim())
-                                && let Ok(shared) = serde_json::from_slice::<SharedNetwork>(&json)
-                                && !shared.name.trim().is_empty()
-                                && shared.name.chars().count() <= 32
-                                && shared.peers.iter().any(|peer| !peer.trim().is_empty())
-                            {
-                                form.name = shared.name;
-                                form.password = shared.secret;
-                                form.peers = shared.peers.join("\n");
-                                form.draft = None;
-                                form.editing = false;
-                            }
-                            submit = ui
-                                .button("添加网络")
-                                .icon(lucide!(PLUS, 0xffffff))
-                                .primary()
-                                .disabled(
-                                    form.draft.is_some()
-                                        || form.name.trim().is_empty()
-                                        || form.peers.trim().is_empty(),
-                                )
-                                .clicked();
-                        });
+                    ui.row().w_fill().h(34).gap(8).children(|ui| {
+                        ui.spacer();
+                        if ui
+                            .button("从剪贴板导入")
+                            .icon(lucide!(CLIPBOARD))
+                            .outline()
+                            .clicked()
+                            && let Some(text) = ui.clipboard_text()
+                            && let Ok(json) = BASE64_STANDARD.decode(text.trim())
+                            && let Ok(shared) = serde_json::from_slice::<SharedNetwork>(&json)
+                            && !shared.name.trim().is_empty()
+                            && shared.name.chars().count() <= 32
+                            && shared.peers.iter().any(|peer| !peer.trim().is_empty())
+                        {
+                            form.name = shared.name;
+                            form.password = shared.secret;
+                            form.peers = AddressList {
+                                lines: shared.peers.join("\n"),
+                                ..Default::default()
+                            };
+                        }
+                        submit = ui
+                            .button("添加网络")
+                            .icon(lucide!(PLUS, 0xffffff))
+                            .primary()
+                            .disabled(
+                                form.peers.draft.is_some()
+                                    || form.name.trim().is_empty()
+                                    || form.peers.lines.trim().is_empty(),
+                            )
+                            .clicked();
+                    });
                 });
             if submit {
                 let peers: Vec<String> = form
                     .peers
+                    .lines
                     .lines()
                     .map(str::trim)
                     .filter(|line| !line.is_empty())
