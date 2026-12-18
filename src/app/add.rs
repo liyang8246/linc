@@ -373,7 +373,7 @@ impl EasyTier {
                 .gap(10)
                 .children(|ui| {
                     ui.scroll().w_fill().h_fill().gap(10).children(|ui| {
-                        ui.text("常规设置").muted().text_size(12);
+                        ui.text("常规设置").text_sm();
                         group(ui, |ui| {
                             setting_row(ui, 39, lucide!(NETWORK), "网络名称", |ui| {
                                 ui.text_input(&mut form.name)
