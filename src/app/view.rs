@@ -73,7 +73,9 @@ impl EasyTier {
                             ..t
                         };
                         if ui.with_theme(tab_theme, |ui| {
-                            let button = ui.button(format_args!("{}\u{2004}", entry.net.name)).icon(dot);
+                            let button = ui
+                                .button(format_args!("{}\u{2004}", entry.net.name))
+                                .icon(dot);
                             if active {
                                 button.clicked()
                             } else {
@@ -138,12 +140,12 @@ impl EasyTier {
                 });
             ui.container(divider);
             match self.page {
-                Page::Add => ui.with_theme(
+                Page::Add | Page::Network => ui.with_theme(
                     Theme {
                         control_height: 30.,
                         ..t
                     },
-                    |ui| self.add_network(ui),
+                    |ui| self.network_form(ui),
                 ),
                 Page::Settings => ui.with_theme(
                     Theme {
@@ -152,7 +154,6 @@ impl EasyTier {
                     },
                     |ui| self.preferences(ui),
                 ),
-                Page::Network => self.network_config(ui),
                 Page::Devices => self.devices_page(ui),
             }
             ui.container(divider);
@@ -170,14 +171,11 @@ impl EasyTier {
                 .gap(6)
                 .bg(PANEL)
                 .children(|ui| {
-                    ui.image(lucide!(ARROW_UP)).size(16, 16);
-                    ui.text(format_args!("上传 {}", format_rate(tx)))
-                        .text_size(12)
-                        .muted();
-                    ui.image(lucide!(ARROW_DOWN)).size(16, 16);
-                    ui.text(format_args!("下载 {}", format_rate(rx)))
-                        .text_size(12)
-                        .muted();
+                    ui.image(lucide!(MOVE_UP)).size(16, 16);
+                    ui.text(format_rate(tx)).text_size(12).muted();
+                    ui.text("·").text_size(12).muted();
+                    ui.image(lucide!(MOVE_DOWN)).size(16, 16);
+                    ui.text(format_rate(rx)).text_size(12).muted();
                     ui.spacer();
                     ui.text(format_args!(
                         "Linc-v{} · EasyTier-v{}",

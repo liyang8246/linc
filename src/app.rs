@@ -7,7 +7,7 @@ use crate::{
     config::{Config, NetworkEntry},
     engine::{Engine, State, Status},
 };
-use add::AddForm;
+use add::NetworkForm;
 use cpui::{App, AppControl, Bitmap, Options, Ui};
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -27,7 +27,8 @@ enum Page {
 
 pub struct EasyTier {
     logo: Bitmap,
-    add: AddForm,
+    add: NetworkForm,
+    edit: NetworkForm,
     config: Config,
     selected: usize,
     page: Page,
@@ -38,7 +39,8 @@ impl EasyTier {
     pub fn new(config: Config) -> Self {
         Self {
             logo: Bitmap::from_png(include_bytes!("../logo.png")).unwrap(),
-            add: AddForm::default(),
+            add: NetworkForm::default(),
+            edit: NetworkForm::default(),
             config,
             selected: 0,
             page: Page::Devices,

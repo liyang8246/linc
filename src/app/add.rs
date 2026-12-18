@@ -6,18 +6,20 @@ use crate::{config, engine, icons::lucide};
 use base64::prelude::*;
 use cpui::{Style, Ui};
 
-pub(super) struct AddForm {
+pub(super) struct NetworkForm {
     name: String,
     password: String,
     node: String,
     peers: AddressList,
     startup: bool,
+    protocol: config::Protocol,
+    encrypted: bool,
     advanced: bool,
-    options: [bool; 26],
+    options: [bool; ADVANCED.len()],
+    p2p: &'static str,
     subnets: AddressList,
-    tun: String,
+    routes: AddressList,
     mtu: String,
-    receive_limit: String,
 }
 
 const PEER_PROTOCOLS: [(&str, &str); 11] = [
@@ -34,6 +36,12 @@ const PEER_PROTOCOLS: [(&str, &str); 11] = [
     ("srv", ""),
 ];
 
+enum AddressKind {
+    Peer,
+    Subnet,
+    Route,
+}
+
 #[derive(Default)]
 struct AddressList {
     lines: String,
@@ -48,7 +56,7 @@ struct AddressDraft {
     prefix: String,
 }
 
-impl Default for AddForm {
+impl Default for NetworkForm {
     fn default() -> Self {
         Self {
             name: String::new(),
@@ -59,46 +67,48 @@ impl Default for AddForm {
                 ..Default::default()
             },
             startup: false,
+            protocol: config::Protocol::Auto,
+            encrypted: true,
             advanced: false,
             options: ADVANCED.map(|(_, checked, _)| checked),
+            p2p: "自动",
             subnets: AddressList::default(),
-            tun: String::new(),
+            routes: AddressList::default(),
             mtu: "1380".into(),
-            receive_limit: String::new(),
         }
     }
 }
 
-const ADVANCED: [(&str, bool, &str); 26] = [
-    ("开启延迟优先模式", false, "优先选择延迟更低的路径"),
-    ("使用用户态协议栈", false, "在用户空间处理网络协议"),
-    ("禁用 IPv6", false, "不使用 IPv6 建立连接"),
-    ("自动获取公网 IPv6", false, "自动探测本机公网 IPv6 地址"),
-    ("启用 KCP 代理", false, "通过 KCP 代理 TCP 流量"),
-    ("禁用 KCP 输入", false, "拒绝传入的 KCP 代理连接"),
-    ("启用 QUIC 代理", false, "通过 QUIC 代理 TCP 流量"),
-    ("禁用 QUIC 输入", false, "拒绝传入的 QUIC 代理连接"),
-    ("禁用 P2P", false, "不主动建立点对点连接"),
-    ("仅 P2P", false, "只通过点对点连接传输数据"),
-    ("延迟 P2P", false, "有流量时再尝试直连"),
+const ADVANCED: [(&str, bool, &str); 10] = [
+    ("延迟优先", false, "优先选择延迟更低的路径"),
+    ("魔法 DNS", false, "通过节点名称解析虚拟 IP"),
+    ("UDP 广播中继", false, "在节点间中继 UDP 广播包"),
     ("仅使用物理网卡", true, "避免通过虚拟网卡连接其他节点"),
-    ("无 TUN 模式", false, "不创建 TUN 虚拟网卡"),
-    ("启用出口节点", false, "允许其他节点通过本机访问外网"),
-    ("转发 RPC 包", false, "为其他节点转发 RPC 数据包"),
-    ("需要 P2P", false, "要求建立点对点连接"),
-    ("启用多线程", true, "使用多个线程处理网络任务"),
-    ("系统转发", false, "交由操作系统转发数据包"),
-    ("禁用加密", false, "不加密网络数据"),
+    ("禁用 IPv6", false, "不使用 IPv6 建立连接"),
+    ("禁用 UPnP", false, "不使用 UPnP 自动映射端口"),
+    ("KCP 代理", false, "通过 KCP 代理 TCP 流量"),
+    ("QUIC 代理", false, "通过 QUIC 代理 TCP 流量"),
     ("禁用 TCP 打洞", false, "不通过 TCP 尝试穿透 NAT"),
     ("禁用 UDP 打洞", false, "不通过 UDP 尝试穿透 NAT"),
-    ("UDP 广播中继", false, "在节点间中继 UDP 广播包"),
-    ("禁用 UPnP", false, "不使用 UPnP 自动映射端口"),
-    ("禁用对称 NAT 打洞", false, "不尝试穿透对称型 NAT"),
-    ("启用魔法 DNS", false, "通过节点名称解析虚拟 IP"),
-    ("启用私有模式", false, "限制其他网络的节点加入"),
 ];
 
-impl AddForm {
+impl NetworkForm {
+    pub(super) fn from_network(net: &config::Network) -> Self {
+        Self {
+            name: net.name.clone(),
+            password: net.secret.clone(),
+            node: net.hostname.clone(),
+            peers: AddressList {
+                lines: net.peers.join("\n"),
+                ..Default::default()
+            },
+            protocol: net.protocol,
+            startup: net.startup,
+            encrypted: net.encrypted,
+            ..Self::default()
+        }
+    }
+
     fn advanced_settings(&mut self, ui: &mut Ui<'_>) {
         let arrow = if self.advanced {
             lucide!(CHEVRON_DOWN)
@@ -128,23 +138,22 @@ impl AddForm {
                     }
                 });
             }
-        });
-        group(ui, |ui| self.subnets.show(ui, true));
-        group(ui, |ui| {
-            setting_row(ui, 39, lucide!(ETHERNET_PORT), "TUN 接口名称", |ui| {
-                ui.text_input(&mut self.tun).placeholder("自动生成").w(326);
+            divider(ui);
+            setting_row(ui, 39, lucide!(NETWORK), "P2P 模式", |ui| {
+                let modes = ["自动", "禁用 P2P", "仅 P2P", "延迟 P2P"].map(|m| (m, m));
+                ui.select(&mut self.p2p, &modes).w(130);
+            });
+            divider(ui);
+            setting_row(ui, 39, lucide!(WIFI), "首选协议", |ui| {
+                ui.select(&mut self.protocol, &config::Protocol::ALL).w(130);
             });
             divider(ui);
             setting_row(ui, 39, lucide!(RULER), "MTU", |ui| {
-                ui.text_input(&mut self.mtu).w(326);
-            });
-            divider(ui);
-            setting_row(ui, 39, lucide!(GAUGE), "实例接收限速", |ui| {
-                ui.text_input(&mut self.receive_limit)
-                    .placeholder("不限速")
-                    .w(326);
+                ui.text_input(&mut self.mtu).w(130);
             });
         });
+        group(ui, |ui| self.subnets.show(ui, AddressKind::Subnet));
+        group(ui, |ui| self.routes.show(ui, AddressKind::Route));
     }
 }
 
@@ -187,25 +196,33 @@ impl AddressList {
         }
     }
 
-    fn show(&mut self, ui: &mut Ui<'_>, subnet: bool) {
-        let (title, icon, item, add_label, remove_label, placeholder) = if subnet {
-            (
+    fn show(&mut self, ui: &mut Ui<'_>, kind: AddressKind) {
+        let subnet = !matches!(kind, AddressKind::Peer);
+        let (title, icon, item, add_label, remove_label, placeholder) = match kind {
+            AddressKind::Route => (
+                "自定义路由",
+                lucide!(SIGNPOST),
+                lucide!(ROUTE),
+                "添加路由",
+                "移除路由",
+                "每行一个 CIDR 网段",
+            ),
+            AddressKind::Subnet => (
                 "子网代理",
                 lucide!(ROUTE),
                 lucide!(NETWORK),
                 "添加子网",
                 "移除子网",
                 "每行一个 CIDR 网段",
-            )
-        } else {
-            (
+            ),
+            AddressKind::Peer => (
                 "初始节点",
                 lucide!(GLOBE),
                 lucide!(PLUG),
                 "添加节点",
                 "移除节点",
                 "每行一个初始节点",
-            )
+            ),
         };
         let count = self.lines.lines().filter(|s| !s.trim().is_empty()).count();
         ui.row().w_fill().h(38).gap(9).children(|ui| {
@@ -361,9 +378,16 @@ impl AddressList {
 }
 
 impl EasyTier {
-    pub(super) fn add_network(&mut self, ui: &mut Ui<'_>) {
+    pub(super) fn network_form(&mut self, ui: &mut Ui<'_>) {
+        let editing = self.page == Page::Network;
+        let index = self.selected;
+        let mut ask_delete = false;
         let submitted = {
-            let form = &mut self.add;
+            let form = if editing {
+                &mut self.edit
+            } else {
+                &mut self.add
+            };
             let mut submit = false;
             ui.column()
                 .w_fill()
@@ -398,13 +422,30 @@ impl EasyTier {
                             setting_row(ui, 39, lucide!(ROCKET), "随软件启动连接", |ui| {
                                 ui.switch(&mut form.startup, "");
                             });
+                            if editing {
+                                divider(ui);
+                                setting_row(ui, 39, lucide!(SHIELD_CHECK), "数据加密", |ui| {
+                                    ui.switch(&mut form.encrypted, "");
+                                });
+                            }
                         });
-                        group(ui, |ui| form.peers.show(ui, false));
+                        group(ui, |ui| form.peers.show(ui, AddressKind::Peer));
                         form.advanced_settings(ui);
                     });
                     ui.row().w_fill().h(34).gap(8).children(|ui| {
+                        if editing {
+                            ask_delete = ui
+                                .button("删除网络")
+                                .icon(lucide!(TRASH, 0xffffff))
+                                .danger()
+                                .clicked();
+                        }
                         ui.spacer();
-                        if ui
+                        if editing {
+                            if ui.button("取消").outline().clicked() {
+                                self.page = Page::Devices;
+                            }
+                        } else if ui
                             .button("从剪贴板导入")
                             .icon(lucide!(CLIPBOARD))
                             .outline()
@@ -424,8 +465,12 @@ impl EasyTier {
                             };
                         }
                         submit = ui
-                            .button("添加网络")
-                            .icon(lucide!(PLUS, 0xffffff))
+                            .button(if editing { "保存" } else { "添加网络" })
+                            .icon(if editing {
+                                lucide!(CHECK, 0xffffff)
+                            } else {
+                                lucide!(PLUS, 0xffffff)
+                            })
                             .primary()
                             .disabled(
                                 form.peers.draft.is_some()
@@ -445,23 +490,55 @@ impl EasyTier {
                     .map(str::to_owned)
                     .collect();
                 let net = config::Network {
-                    id: uuid::Uuid::new_v4(),
+                    id: if editing {
+                        self.config.networks[index].net.id
+                    } else {
+                        uuid::Uuid::new_v4()
+                    },
                     name: form.name.trim().to_string(),
                     secret: form.password.clone(),
                     hostname: form.node.trim().to_string(),
                     peers,
                     startup: form.startup,
-                    protocol: config::Protocol::Auto,
-                    encrypted: true,
+                    protocol: form.protocol,
+                    encrypted: form.encrypted,
                 };
-                *form = AddForm::default();
+                *form = NetworkForm::default();
                 Some(net)
             } else {
                 None
             }
         };
 
-        if let Some(net) = submitted {
+        if editing {
+            if let Some(net) = submitted {
+                self.config.networks[index].net = net;
+                self.config.save();
+                self.page = Page::Devices;
+                return;
+            }
+            if ask_delete {
+                ui.open_dialog("delete-network");
+            }
+            let confirmed = ui
+                .alert_dialog("delete-network", "删除网络？")
+                .description(format_args!(
+                    "将删除「{}」并断开连接，此操作无法撤销。",
+                    self.config.networks[index].net.name
+                ))
+                .confirm("删除")
+                .danger()
+                .confirmed();
+            if confirmed {
+                self.disconnect(index);
+                self.config.networks.remove(index);
+                if self.selected >= self.config.networks.len() {
+                    self.selected = self.config.networks.len().saturating_sub(1);
+                }
+                self.page = Page::Devices;
+                self.config.save();
+            }
+        } else if let Some(net) = submitted {
             self.config.networks.push(NetworkEntry {
                 net,
                 status: engine::Status::default(),

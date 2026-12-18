@@ -1,4 +1,4 @@
-use super::{EasyTier, Page};
+use super::EasyTier;
 use crate::{config, icons::lucide};
 use cpui::{Bitmap, Style, Ui};
 
@@ -60,98 +60,6 @@ impl EasyTier {
                     .unwrap();
             }
             self.config.save();
-        }
-    }
-
-    pub(super) fn network_config(&mut self, ui: &mut Ui<'_>) {
-        if self.config.networks.is_empty() {
-            self.page = Page::Devices;
-            return;
-        }
-        let index = self.selected.min(self.config.networks.len() - 1);
-        let net = &self.config.networks[index].net;
-        let before = (net.protocol, net.encrypted, net.startup);
-        let mut back = false;
-        let mut ask_delete = false;
-        ui.column().w_fill().h_fill().px(20).gap(0).children(|ui| {
-            ui.row().h(50).gap(6).children(|ui| {
-                if ui
-                    .button("返回")
-                    .icon(lucide!(ARROW_LEFT))
-                    .icon_only()
-                    .ghost()
-                    .tooltip("返回")
-                    .clicked()
-                {
-                    back = true;
-                }
-                let net = &mut self.config.networks[index].net;
-                ui.text(net.name.as_str()).font_semibold().text_size(15);
-                ui.text("网络配置").muted().text_size(12);
-            });
-            let net = &mut self.config.networks[index].net;
-            group(ui, |ui| {
-                setting(ui, lucide!(WIFI), "首选协议", |ui| {
-                    ui.select(&mut net.protocol, &config::Protocol::ALL).w(130);
-                });
-                divider(ui);
-                setting(ui, lucide!(ROCKET), "随软件启动连接", |ui| {
-                    ui.switch(&mut net.startup, "");
-                });
-                divider(ui);
-                setting(ui, lucide!(SHIELD_CHECK), "数据加密", |ui| {
-                    ui.switch(&mut net.encrypted, "");
-                });
-            });
-            ui.container(Style::default().h(16));
-            ui.row().w_fill().children(|ui| {
-                ui.spacer();
-                ask_delete = ui
-                    .button("删除网络")
-                    .icon(lucide!(TRASH, 0xffffff))
-                    .danger()
-                    .clicked();
-            });
-        });
-
-        if back {
-            self.page = Page::Devices;
-            return;
-        }
-        if ask_delete {
-            ui.open_dialog("delete-network");
-        }
-        let confirmed = ui
-            .alert_dialog("delete-network", "删除网络？")
-            .description(format_args!(
-                "将删除「{}」并断开连接，此操作无法撤销。",
-                self.config.networks[index].net.name
-            ))
-            .confirm("删除")
-            .danger()
-            .confirmed();
-        if confirmed {
-            self.disconnect(index);
-            self.config.networks.remove(index);
-            if self.selected >= self.config.networks.len() {
-                self.selected = self.config.networks.len().saturating_sub(1);
-            }
-            self.page = Page::Devices;
-            self.config.save();
-            return;
-        }
-        let entry = &self.config.networks[index];
-        let net = &entry.net;
-        if before != (net.protocol, net.encrypted, net.startup) {
-            self.config.save();
-            if (before.0, before.1) != (net.protocol, net.encrypted)
-                && matches!(
-                    entry.status.state,
-                    super::State::Starting | super::State::Running
-                )
-            {
-                self.connect(index);
-            }
         }
     }
 }

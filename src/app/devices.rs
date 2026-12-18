@@ -512,6 +512,7 @@ impl EasyTier {
         });
 
         if open_config {
+            self.edit = super::NetworkForm::from_network(&self.config.networks[index].net);
             self.page = Page::Network;
         }
         if share {
