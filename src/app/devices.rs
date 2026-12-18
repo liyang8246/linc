@@ -299,18 +299,12 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                     ui.tooltip(&link, &row.protocols);
                                 }
                             });
-                            let latency = latency_ms(row);
-                            let level = latency.map_or(0, |ms| {
+                            let level = latency_ms(row).map_or(0, |ms| {
                                 signal_level(ms, row.loss_percent.unwrap_or_default())
                             });
-                            ui.row().gap(6).children(|ui| {
-                                ui.stack().children(|ui| {
-                                    ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
-                                    ui.image(signal_icon(level)).size(16, 16);
-                                });
-                                if let Some(ms) = latency {
-                                    ui.text(format_args!("{ms}ms")).text_size(13);
-                                }
+                            ui.stack().children(|ui| {
+                                ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
+                                ui.image(signal_icon(level)).size(16, 16);
                             });
                         } else {
                             ui.row().w(link_w).children(|ui| {
