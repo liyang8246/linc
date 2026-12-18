@@ -175,9 +175,13 @@ impl EasyTier {
                         .text_size(12)
                         .muted();
                     ui.spacer();
-                    ui.text(format_args!("EasyTier v{}", easytier::VERSION))
-                        .text_size(12)
-                        .muted();
+                    ui.text(format_args!(
+                        "Linc-v{} · EasyTier-v{}",
+                        env!("CARGO_PKG_VERSION"),
+                        easytier::VERSION.split('-').next().unwrap()
+                    ))
+                    .text_size(12)
+                    .muted();
                 });
         });
         if let Some(action) = action {
