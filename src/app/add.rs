@@ -11,9 +11,29 @@ pub(super) struct AddForm {
     password: String,
     node: String,
     peers: String,
-    draft: Option<String>,
+    draft: Option<PeerDraft>,
     editing: bool,
     startup: bool,
+}
+
+const PEER_PROTOCOLS: [(&str, &str); 11] = [
+    ("tcp", "11010"),
+    ("udp", "11010"),
+    ("wg", "11011"),
+    ("ws", "11011"),
+    ("wss", "11012"),
+    ("quic", "11012"),
+    ("faketcp", "11013"),
+    ("http", "80"),
+    ("https", "443"),
+    ("txt", ""),
+    ("srv", ""),
+];
+
+struct PeerDraft {
+    protocol: (&'static str, &'static str),
+    host: String,
+    port: String,
 }
 
 impl Default for AddForm {
@@ -39,22 +59,31 @@ impl AddForm {
             .small()
             .clicked()
         {
-            self.draft = Some(String::new());
+            self.draft = Some(PeerDraft {
+                protocol: PEER_PROTOCOLS[0],
+                host: String::new(),
+                port: PEER_PROTOCOLS[0].1.into(),
+            });
         }
     }
 
     fn confirm_peer(&mut self) {
-        let Some(address) = self.draft.as_deref().map(str::trim) else {
-            return;
-        };
-        if address.is_empty() {
-            return;
-        }
+        let draft = self.draft.take().unwrap();
+        let address = draft.host.trim();
+        let (protocol, default_port) = draft.protocol;
         if !self.peers.is_empty() && !self.peers.ends_with('\n') {
             self.peers.push('\n');
         }
-        self.peers.push_str(address);
-        self.draft = None;
+        if address.contains("://") {
+            self.peers.push_str(address);
+        } else if default_port.is_empty() {
+            self.peers.push_str(&format!("{protocol}://{address}"));
+        } else {
+            let (host, path) =
+                address.split_at(address.find(['/', '?', '#']).unwrap_or(address.len()));
+            self.peers
+                .push_str(&format!("{protocol}://{host}:{}{path}", draft.port));
+        }
     }
 
     fn peer_list(&mut self, ui: &mut Ui<'_>) {
@@ -142,15 +171,37 @@ impl AddForm {
         }
         divider(ui);
         ui.row().w_fill().h(42).gap(8).children(|ui| {
-            let Some(address) = &mut self.draft else {
+            let Some(draft) = &mut self.draft else {
                 return self.add_button(ui);
             };
-            let enter = ui
-                .text_input(address)
+            let old_port = draft.protocol.1;
+            let options = PEER_PROTOCOLS.map(|p| (p, p.0));
+            if ui
+                .combobox(&mut draft.protocol, &options)
+                .w(106)
+                .disabled(draft.host.contains("://"))
+                .changed()
+                && draft.port == old_port
+            {
+                draft.port = draft.protocol.1.into();
+            }
+            let mut enter = ui
+                .text_input(&mut draft.host)
                 .w_fill()
-                .placeholder("tcp://host:11010")
+                .placeholder("域名或 IP")
                 .autofocus()
                 .submitted();
+            let needs_port = !draft.protocol.1.is_empty() && !draft.host.contains("://");
+            if needs_port {
+                enter |= ui
+                    .text_input(&mut draft.port)
+                    .w(80)
+                    .max_length(5)
+                    .placeholder("端口")
+                    .submitted();
+            }
+            let invalid = draft.host.trim().is_empty()
+                || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)));
             let add = ui
                 .button("添加节点")
                 .icon(lucide!(PLUS, 0x2563eb))
@@ -158,7 +209,7 @@ impl AddForm {
                 .ghost()
                 .small()
                 .tooltip("添加节点")
-                .disabled(address.trim().is_empty())
+                .disabled(invalid)
                 .clicked();
             if ui
                 .button("取消添加")
@@ -170,7 +221,7 @@ impl AddForm {
                 .clicked()
             {
                 self.draft = None;
-            } else if enter || add {
+            } else if !invalid && (enter || add) {
                 self.confirm_peer();
             }
         });
