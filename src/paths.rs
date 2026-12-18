@@ -1,21 +1,3 @@
-// Lucide (lucide-static/icons) paths normalized to 24×24 SVG; spline、graph-path 取自 v1.94.0。
-/*
-ISC License
-
-Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-*/
 #![allow(dead_code)]
 pub const ARROW_DOWN: &str = "M 12,5 L 12,19 M 19,12 L 12,19 L 5,12";
 pub const ARROW_LEFT: &str = "M 12,19 L 5,12 L 12,5 M 19,12 L 5,12";
@@ -27,8 +9,7 @@ pub const GLOBE: &str = "M 22,12 A 10,10 0 0,1 12,22 A 10,10 0 0,1 2,12 A 10,10 
 pub const GRAPH_PATH: &str = "M 10.628,11.163 L 14.372,13.837 M 16.895,13.21 L 19.105,8.79 M 5.163,15.372 L 7.837,11.628 M 18,15 A 2,2 0 0,1 16,17 A 2,2 0 0,1 14,15 A 2,2 0 0,1 16,13 A 2,2 0 0,1 18,15 Z M 22,7 A 2,2 0 0,1 20,9 A 2,2 0 0,1 18,7 A 2,2 0 0,1 20,5 A 2,2 0 0,1 22,7 Z M 6,17 A 2,2 0 0,1 4,19 A 2,2 0 0,1 2,17 A 2,2 0 0,1 4,15 A 2,2 0 0,1 6,17 Z M 11,10 A 2,2 0 0,1 9,12 A 2,2 0 0,1 7,10 A 2,2 0 0,1 9,8 A 2,2 0 0,1 11,10 Z";
 pub const HARD_DRIVE: &str = "M 22,12 L 2,12 M 5.45,5.11 L 2,12 L 2,18 A 2,2 0 0,0 4,20 L 20,20 A 2,2 0 0,0 22,18 L 22,12 L 18.55,5.11 A 2,2 0 0,0 16.76,4 L 7.24,4 A 2,2 0 0,0 5.45,5.11 Z M 6,16 L 6.01,16 M 10,16 L 10.01,16";
 pub const KEY_ROUND: &str = "M 2.586,17.414 A 2,2 0 0,0 2,18.828 L 2,21 A 1,1 0 0,0 3,22 L 6,22 A 1,1 0 0,0 7,21 L 7,20 A 1,1 0 0,1 8,19 L 9,19 A 1,1 0 0,0 10,18 L 10,17 A 1,1 0 0,1 11,16 L 11.172,16 A 2,2 0 0,0 12.586,15.414 L 13.4,14.6 A 6.5,6.5 0 1,0 9.4,10.6 Z M 17,7.5 A 0.5,0.5 0 0,1 16.5,8 A 0.5,0.5 0 0,1 16,7.5 A 0.5,0.5 0 0,1 16.5,7 A 0.5,0.5 0 0,1 17,7.5 Z";
-pub const LANGUAGES: &str =
-    "M 5,8 L 11,14 M 4,14 L 10,8 L 12,5 M 2,5 L 14,5 M 7,2 L 8,2 M 22,22 L 17,12 L 12,22 M 14,18 L 20,18";
+pub const LANGUAGES: &str = "M 5,8 L 11,14 M 4,14 L 10,8 L 12,5 M 2,5 L 14,5 M 7,2 L 8,2 M 22,22 L 17,12 L 12,22 M 14,18 L 20,18";
 pub const LAPTOP: &str = "M 20,16 L 20,7 A 2,2 0 0,0 18,5 L 6,5 A 2,2 0 0,0 4,7 L 4,16 M 20,16 L 4,16 M 20,16 L 21.28,18.55 A 1,1 0 0,1 20.38,20 L 3.62,20 A 1,1 0 0,1 2.72,18.55 L 4,16";
 pub const MINUS: &str = "M 5,12 L 19,12";
 pub const MONITOR: &str = "M 4,3 L 20,3 A 2,2 0 0,1 22,5 L 22,15 A 2,2 0 0,1 20,17 L 4,17 A 2,2 0 0,1 2,15 L 2,5 A 2,2 0 0,1 4,3 Z M 8,21 L 16,21 M 12,17 L 12,21";
@@ -46,7 +27,8 @@ pub const SETTINGS: &str = "M 12.22,2 L 11.78,2 A 2,2 0 0,0 9.78,4 L 9.78,4.18 A
 pub const SETTINGS_2: &str = "M 20,7 L 11,7 M 14,17 L 5,17 M 20,17 A 3,3 0 0,1 17,20 A 3,3 0 0,1 14,17 A 3,3 0 0,1 17,14 A 3,3 0 0,1 20,17 Z M 10,7 A 3,3 0 0,1 7,10 A 3,3 0 0,1 4,7 A 3,3 0 0,1 7,4 A 3,3 0 0,1 10,7 Z";
 pub const SHARE_2: &str = "M 21,5 A 3,3 0 0,1 18,8 A 3,3 0 0,1 15,5 A 3,3 0 0,1 18,2 A 3,3 0 0,1 21,5 Z M 9,12 A 3,3 0 0,1 6,15 A 3,3 0 0,1 3,12 A 3,3 0 0,1 6,9 A 3,3 0 0,1 9,12 Z M 21,19 A 3,3 0 0,1 18,22 A 3,3 0 0,1 15,19 A 3,3 0 0,1 18,16 A 3,3 0 0,1 21,19 Z M 8.59,13.51 L 15.42,17.49 M 15.41,6.51 L 8.59,10.49";
 pub const SHIELD_CHECK: &str = "M 20,13 C 20,18 16.5,20.5 12.34,21.95 A 1,1 0 0,1 11.67,21.94 C 7.5,20.5 4,18 4,13 L 4,6 A 1,1 0 0,1 5,5 C 7,5 9.5,3.8 11.24,2.28 A 1.17,1.17 0 0,1 12.76,2.28 C 14.51,3.81 17,5 19,5 A 1,1 0 0,1 20,6 Z M 9,12 L 11,14 L 15,10";
-pub const SIGNAL: &str = "M 2,20 L 2.01,20 M 7,20 L 7,16 M 12,20 L 12,12 M 17,20 L 17,8 M 22,20 L 22,4";
+pub const SIGNAL: &str =
+    "M 2,20 L 2.01,20 M 7,20 L 7,16 M 12,20 L 12,12 M 17,20 L 17,8 M 22,20 L 22,4";
 pub const SIGNAL_HIGH: &str = "M 2,20 L 2.01,20 M 7,20 L 7,16 M 12,20 L 12,12 M 17,20 L 17,8";
 pub const SIGNAL_MEDIUM: &str = "M 2,20 L 2.01,20 M 7,20 L 7,16 M 12,20 L 12,12";
 pub const SIGNAL_LOW: &str = "M 2,20 L 2.01,20 M 7,20 L 7,16";

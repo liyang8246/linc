@@ -138,7 +138,6 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
     let count = rows.len();
     let row_h = 46.0;
     let separator = 1.0;
-    // 表格随行数收缩；超过窗口可用高度时限制在 42+28 之外，由列表内部滚动。
     let max_body =
         (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(row_h + separator);
     let body_h = (rows.len() as f32 * (row_h + separator)).min(max_body);
@@ -205,7 +204,6 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 ui.image(symbol).size(16, 16);
                                 ui.text(label).text_size(13).text_color(color);
                             });
-                            // 延迟换算成 0~4 格信号；没拿到延迟时只显示底图。
                             let level = row
                                 .latency_ms
                                 .map(|ms| {
@@ -235,7 +233,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
 
 impl EasyTier {
     pub(super) fn devices_page(&mut self, ui: &mut Ui<'_>) {
-        if self.networks.is_empty() {
+        if self.config.networks.is_empty() {
             let border = ui.theme().border;
             let mut open_add = false;
             ui.column().w_fill().h_fill().p(10).gap(10).children(|ui| {
@@ -261,8 +259,8 @@ impl EasyTier {
             return;
         }
 
-        let index = self.selected.min(self.networks.len() - 1);
-        let before = self.networks[index].net.clone();
+        let index = self.selected.min(self.config.networks.len() - 1);
+        let startup = self.config.networks[index].net.startup;
         let panel = Color::hex(0xf8fafc);
         let mut connect = false;
         let mut disconnect = false;
@@ -271,7 +269,7 @@ impl EasyTier {
 
         ui.column().w_fill().h_fill().p(10).gap(10).children(|ui| {
             let t = ui.theme();
-            let entry = &mut self.networks[index];
+            let entry = &mut self.config.networks[index];
             ui.row()
                 .w_fill()
                 .h(72)
@@ -359,12 +357,11 @@ impl EasyTier {
             devices(ui, &entry.status);
         });
 
-        // 按钮动作在这里统一处理，避免在渲染闭包里跨字段借用 self。
         if open_config {
             self.page = Page::Network;
         }
         if share {
-            let network = &self.networks[index].net;
+            let network = &self.config.networks[index].net;
             ui.copy_text(format_args!(
                 "网络名称: {}\n网络密码: {}",
                 network.name, network.secret
@@ -377,12 +374,8 @@ impl EasyTier {
         if disconnect {
             self.disconnect(index);
         }
-        if before != self.networks[index].net {
-            let needs_restart = before.runtime_differs(&self.networks[index].net);
-            self.persist();
-            if needs_restart && self.active(index) {
-                self.restart(index);
-            }
+        if startup != self.config.networks[index].net.startup {
+            self.config.save();
         }
     }
 }

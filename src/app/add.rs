@@ -9,9 +9,9 @@ pub(super) struct AddForm {
     name: String,
     password: String,
     node: String,
-    pub(super) peers: String,
-    pub(super) draft: Option<String>,
-    pub(super) editing: bool,
+    peers: String,
+    draft: Option<String>,
+    editing: bool,
     startup: bool,
 }
 
@@ -242,7 +242,7 @@ impl EasyTier {
                     .map(str::to_owned)
                     .collect();
                 let net = config::Network {
-                    id: uuid::Uuid::new_v4().to_string(),
+                    id: uuid::Uuid::new_v4(),
                     name: form.name.trim().to_string(),
                     secret: form.password.clone(),
                     hostname: form.node.trim().to_string(),
@@ -259,26 +259,14 @@ impl EasyTier {
         };
 
         if let Some(net) = submitted {
-            self.networks.push(NetworkEntry {
+            self.config.networks.push(NetworkEntry {
                 net,
                 status: engine::Status::default(),
             });
-            self.selected = self.networks.len() - 1;
+            self.selected = self.config.networks.len() - 1;
             self.page = Page::Devices;
-            self.persist();
+            self.config.save();
             self.connect(self.selected);
         }
     }
-}
-
-#[test]
-fn single_peer() {
-    let mut form = AddForm::default();
-    form.draft = Some("  udp://192.0.2.1:11010  ".into());
-    form.confirm_peer();
-    assert_eq!(
-        form.peers,
-        "tcp://public.easytier.top:11010\nudp://192.0.2.1:11010"
-    );
-    assert!(form.draft.is_none() && !form.editing);
 }

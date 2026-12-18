@@ -39,38 +39,38 @@ pub(super) fn setting_row(
 
 impl EasyTier {
     pub(super) fn preferences(&mut self, ui: &mut Ui<'_>) {
-        let before = self.settings.clone();
+        let before = self.config.settings;
         ui.column().w_fill().h_fill().p(16).gap(16).children(|ui| {
             group(ui, |ui| {
                 setting(ui, lucide!(ROCKET), "开机启动 Linc", |ui| {
-                    ui.switch(&mut self.settings.launch, "");
+                    ui.switch(&mut self.config.settings.launch, "");
                 });
             });
             group(ui, |ui| {
                 setting(ui, lucide!(SCROLL_TEXT), "日志级别", |ui| {
-                    ui.select(&mut self.settings.log_level, &config::LogLevel::ALL)
+                    ui.select(&mut self.config.settings.log_level, &config::LogLevel::ALL)
                         .w(164);
                 });
             });
         });
 
-        if self.settings != before {
-            if self.settings.log_level != before.log_level
-                && let Some(engine) = &self.engine
-            {
-                engine.set_log_level(self.settings.log_level);
+        if self.config.settings != before {
+            if self.config.settings.log_level != before.log_level {
+                easytier::common::log::set_file_level(self.config.settings.log_level.easytier())
+                    .unwrap();
             }
-            self.persist();
+            self.config.save();
         }
     }
 
     pub(super) fn network_config(&mut self, ui: &mut Ui<'_>) {
-        if self.networks.is_empty() {
+        if self.config.networks.is_empty() {
             self.page = Page::Devices;
             return;
         }
-        let index = self.selected.min(self.networks.len() - 1);
-        let before = self.networks[index].net.clone();
+        let index = self.selected.min(self.config.networks.len() - 1);
+        let net = &self.config.networks[index].net;
+        let before = (net.protocol, net.encrypted, net.startup);
         let mut back = false;
         let mut ask_delete = false;
         ui.column().w_fill().h_fill().px(20).gap(0).children(|ui| {
@@ -85,11 +85,11 @@ impl EasyTier {
                 {
                     back = true;
                 }
-                let net = &mut self.networks[index].net;
+                let net = &mut self.config.networks[index].net;
                 ui.text(net.name.as_str()).font_semibold().text_size(15);
                 ui.text("网络配置").muted().text_size(12);
             });
-            let net = &mut self.networks[index].net;
+            let net = &mut self.config.networks[index].net;
             group(ui, |ui| {
                 setting(ui, lucide!(WIFI), "首选协议", |ui| {
                     ui.select(&mut net.protocol, &config::Protocol::ALL).w(130);
@@ -131,27 +131,33 @@ impl EasyTier {
             .alert_dialog("delete-network", "删除网络？")
             .description(format_args!(
                 "将删除「{}」并断开连接，此操作无法撤销。",
-                before.name
+                self.config.networks[index].net.name
             ))
             .confirm("删除")
             .danger()
             .confirmed();
         if confirmed {
             self.disconnect(index);
-            self.networks.remove(index);
-            if self.selected >= self.networks.len() {
-                self.selected = self.networks.len().saturating_sub(1);
+            self.config.networks.remove(index);
+            if self.selected >= self.config.networks.len() {
+                self.selected = self.config.networks.len().saturating_sub(1);
             }
             self.page = Page::Devices;
-            self.persist();
+            self.config.save();
             ui.toast("已删除网络");
             return;
         }
-        if before != self.networks[index].net {
-            let needs_restart = before.runtime_differs(&self.networks[index].net);
-            self.persist();
-            if needs_restart && self.active(index) {
-                self.restart(index);
+        let entry = &self.config.networks[index];
+        let net = &entry.net;
+        if before != (net.protocol, net.encrypted, net.startup) {
+            self.config.save();
+            if (before.0, before.1) != (net.protocol, net.encrypted)
+                && matches!(
+                    entry.status.state,
+                    super::State::Starting | super::State::Running
+                )
+            {
+                self.connect(index);
                 ui.toast("配置已更新，正在重新连接");
             }
         }

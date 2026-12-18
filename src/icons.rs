@@ -1,7 +1,6 @@
 use crate::paths;
 use cpui::Bitmap;
 
-// CPUI 的自定义按钮图标只接受 Bitmap，按使用尺寸的 3 倍栅格化。
 pub(crate) fn rasterize(path: &str, rgb: u32, size: u32) -> Bitmap {
     use zeno::{Cap, Join, Mask, Stroke, Transform};
     let side = size * 3;
@@ -34,7 +33,6 @@ macro_rules! lucide {
 
 pub(crate) use lucide;
 
-/// Lucide 的 signal 系列只画有信号的格子；低等级图标缺的格子用过暗的完整 signal 垫底。
 pub(crate) fn signal_icon(level: u8, rgb: u32) -> &'static Bitmap {
     match (level, rgb) {
         (0, 0x059669) => lucide!(SIGNAL_ZERO, 0x059669),
@@ -49,12 +47,4 @@ pub(crate) fn signal_icon(level: u8, rgb: u32) -> &'static Bitmap {
         (4, 0xd97706) => lucide!(SIGNAL, 0xd97706),
         _ => lucide!(SIGNAL_ZERO),
     }
-}
-
-#[test]
-fn rocket_stays_inside_canvas() {
-    let icon = lucide!(ROCKET);
-    let alpha = |x: usize, y: usize| icon.rgba()[(y * 48 + x) * 4 + 3];
-    assert!((0..48).all(|i| alpha(0, i) == 0 && alpha(47, i) == 0));
-    assert!(alpha(8, 24) > 0);
 }

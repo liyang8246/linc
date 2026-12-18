@@ -33,7 +33,7 @@ fn format_rate(bytes: u64) -> String {
 
 impl EasyTier {
     pub(super) fn draw(&mut self, ui: &mut Ui<'_>) {
-        #[cfg(all(windows, not(test)))]
+        #[cfg(windows)]
         {
             static FRAME: std::sync::Once = std::sync::Once::new();
             FRAME.call_once(crate::platform::apply_frame);
@@ -56,7 +56,7 @@ impl EasyTier {
                     ui.row().pr(6).children(|ui| {
                         ui.image(&self.logo).size(26, 26).alt("EasyTier");
                     });
-                    for (index, entry) in self.networks.iter().enumerate() {
+                    for (index, entry) in self.config.networks.iter().enumerate() {
                         let dot = match &entry.status.state {
                             engine::State::Running => lucide!(DOT, 0x10b981),
                             engine::State::Starting => lucide!(DOT, 0xf59e0b),
@@ -157,6 +157,7 @@ impl EasyTier {
                 Page::Devices => self.devices_page(ui),
             }
             let (tx, rx) = self
+                .config
                 .networks
                 .get(self.selected)
                 .filter(|entry| matches!(entry.status.state, engine::State::Running))

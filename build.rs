@@ -8,7 +8,6 @@ fn main() {
     let src = format!("third_party/{arch}");
     println!("cargo:rerun-if-changed={src}");
 
-    // Cargo 不同版本在 build/ 下的目录层数不同。
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let dest = out
         .ancestors()

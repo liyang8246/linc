@@ -1,5 +1,13 @@
 #![windows_subsystem = "windows"]
 
-fn main() -> Result<(), cpui::Error> {
-    easytier_cpui::run()
+mod app;
+mod config;
+mod engine;
+mod icons;
+mod paths;
+mod platform;
+
+fn main() {
+    let app = app::EasyTier::new(config::Config::load());
+    cpui::run(app.options(), app).unwrap();
 }
