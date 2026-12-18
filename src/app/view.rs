@@ -2,6 +2,8 @@ use super::{EasyTier, Page};
 use crate::{engine, icons::lucide};
 use cpui::{Color, Theme, Ui};
 
+pub(super) const PANEL: Color = Color::hex(0xf4f6f9);
+
 #[derive(Clone, Copy)]
 enum Action {
     Select(usize),
@@ -39,7 +41,6 @@ impl EasyTier {
             FRAME.call_once(crate::platform::apply_frame);
         }
         let t = ui.theme();
-        let panel = Color::hex(0xf8fafc);
         let mut action = None;
         ui.column().w_fill().h_fill().gap(0).children(|ui| {
             ui.row()
@@ -47,7 +48,7 @@ impl EasyTier {
                 .h(42)
                 .px(10)
                 .gap(4)
-                .bg(panel)
+                .bg(PANEL)
                 .drag_window()
                 .children(|ui| {
                     ui.row().pr(6).children(|ui| {
@@ -71,7 +72,7 @@ impl EasyTier {
                             ..t
                         };
                         if ui.with_theme(tab_theme, |ui| {
-                            let button = ui.button(entry.net.name.as_str()).icon(dot);
+                            let button = ui.button(format_args!("{}\u{2004}", entry.net.name)).icon(dot);
                             if active {
                                 button.clicked()
                             } else {
@@ -164,7 +165,7 @@ impl EasyTier {
                 .h(28)
                 .px(12)
                 .gap(6)
-                .bg(panel)
+                .bg(PANEL)
                 .children(|ui| {
                     ui.image(lucide!(ARROW_UP)).size(16, 16);
                     ui.text(format_args!("上传 {}", format_rate(tx)))

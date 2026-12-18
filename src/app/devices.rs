@@ -1,4 +1,4 @@
-use super::{EasyTier, Page, SharedNetwork};
+use super::{EasyTier, Page, SharedNetwork, view::PANEL};
 use crate::{
     engine,
     icons::{lucide, signal_icon},
@@ -86,8 +86,6 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
             .justify_center()
             .items_center()
             .gap(12)
-            .border(1, t.border)
-            .rounded(12)
             .children(|ui| {
                 ui.image(lucide!(UNPLUG, 0x94a3b8, 34)).size(34, 34);
                 ui.text("连接网络后可查看设备").text_size(13).muted();
@@ -155,7 +153,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                 .px(16)
                 .gap(0)
                 .h(40)
-                .bg(Color::hex(0xf8fafc))
+                .bg(PANEL)
                 .children(|ui| {
                     ui.text(format_args!("设备 · {count}"))
                         .w(name_w)
@@ -262,7 +260,6 @@ impl EasyTier {
 
         let index = self.selected.min(self.config.networks.len() - 1);
         let startup = self.config.networks[index].net.startup;
-        let panel = Color::hex(0xf8fafc);
         let mut connect = false;
         let mut disconnect = false;
         let mut open_config = false;
@@ -276,7 +273,7 @@ impl EasyTier {
                 .h(72)
                 .px(16)
                 .gap(8)
-                .bg(panel)
+                .bg(PANEL)
                 .rounded(12)
                 .children(|ui| {
                     ui.column().w(140).gap(4).children(|ui| {
@@ -285,7 +282,12 @@ impl EasyTier {
                             .font_semibold();
                         match &entry.status.state {
                             engine::State::Running => {
-                                ui.badge("已连接").success();
+                                let peers = &entry.status.peers;
+                                if let Some(ms) = peers.iter().filter_map(|p| p.latency_ms).min() {
+                                    ui.badge(format_args!("已连接 · {ms}ms")).success();
+                                } else {
+                                    ui.badge("已连接").success();
+                                }
                             }
                             engine::State::Starting => {
                                 ui.badge("连接中").warning();
