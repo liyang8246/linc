@@ -216,21 +216,16 @@ impl EasyTier {
                     group(ui, |ui| form.peer_list(ui));
                     ui.row().w_fill().h_fill().items_end().children(|ui| {
                         ui.spacer();
-                        if ui
+                        submit = ui
                             .button("添加网络")
                             .primary()
                             .w(96)
-                            .disabled(form.draft.is_some())
-                            .clicked()
-                        {
-                            if form.name.trim().is_empty() {
-                                ui.toast("请输入网络名称");
-                            } else if form.peers.trim().is_empty() {
-                                ui.toast("请输入节点地址");
-                            } else {
-                                submit = true;
-                            }
-                        }
+                            .disabled(
+                                form.draft.is_some()
+                                    || form.name.trim().is_empty()
+                                    || form.peers.trim().is_empty(),
+                            )
+                            .clicked();
                     });
                 });
             if submit {

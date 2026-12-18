@@ -289,9 +289,6 @@ impl EasyTier {
                             engine::State::Starting => {
                                 ui.badge("连接中").warning();
                             }
-                            engine::State::Failed(_) => {
-                                ui.badge("连接失败").danger();
-                            }
                             engine::State::Stopped => {
                                 ui.badge("未连接");
                             }
@@ -315,7 +312,6 @@ impl EasyTier {
                                 .clicked()
                             {
                                 ui.copy_text(&ip);
-                                ui.toast("已复制 IP");
                             }
                         });
                     });
@@ -366,7 +362,6 @@ impl EasyTier {
                 "网络名称: {}\n网络密码: {}",
                 network.name, network.secret
             ));
-            ui.toast("已复制网络名称和密码");
         }
         if connect {
             self.connect(index);

@@ -23,7 +23,6 @@ pub enum State {
     Stopped,
     Starting,
     Running,
-    Failed(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -153,18 +152,18 @@ fn run(commands: Receiver<Command>, events: Sender<(Uuid, Status)>, waker: Waker
                 .block_on(network_instance_running_info(instance.as_ref()))
                 .unwrap();
             let status = item.update(&info);
-            let failed = matches!(status.state, State::Failed(_));
-            if failed {
+            let stopped = status.state == State::Stopped;
+            if stopped {
                 runtime
                     .block_on(manager.delete_network_instances([id]))
                     .unwrap();
             }
-            if item.status != status {
+            if stopped || item.status != status {
                 item.status = status.clone();
                 events.send((id, status)).unwrap();
                 waker.wake();
             }
-            !failed
+            !stopped
         });
     }
     runtime
@@ -215,15 +214,11 @@ impl Tracked {
                 rx_bps,
             };
         }
-        let state = if let Some(error) = &info.error_msg {
-            State::Failed(error.clone())
-        } else if now.duration_since(self.started) >= START_TIMEOUT {
-            State::Failed("启动超时".into())
-        } else {
-            State::Starting
-        };
+        if info.error_msg.is_some() || now.duration_since(self.started) >= START_TIMEOUT {
+            return Status::default();
+        }
         Status {
-            state,
+            state: State::Starting,
             ..Default::default()
         }
     }
@@ -294,11 +289,6 @@ fn easytier_config(net: &Network, dev_name: &str) -> TomlConfigLoader {
         .map(|peer| peer.trim().to_string())
         .filter(|peer| !peer.is_empty())
         .collect();
-    config.listener_urls = vec![
-        "tcp://0.0.0.0:11010".to_owned(),
-        "udp://0.0.0.0:11010".to_owned(),
-        "wg://0.0.0.0:11011".to_owned(),
-    ];
     config.disable_encryption = Some(!net.encrypted);
     let toml = config.gen_config().unwrap();
     let mut flags = toml.get_flags();

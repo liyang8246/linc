@@ -38,9 +38,6 @@ impl EasyTier {
             static FRAME: std::sync::Once = std::sync::Once::new();
             FRAME.call_once(crate::platform::apply_frame);
         }
-        if let Some(message) = self.pending_toast.take() {
-            ui.toast(message);
-        }
         let t = ui.theme();
         let panel = Color::hex(0xf8fafc);
         let mut action = None;
@@ -60,7 +57,6 @@ impl EasyTier {
                         let dot = match &entry.status.state {
                             engine::State::Running => lucide!(DOT, 0x10b981),
                             engine::State::Starting => lucide!(DOT, 0xf59e0b),
-                            engine::State::Failed(_) => lucide!(DOT, 0xef4444),
                             engine::State::Stopped => lucide!(DOT, 0x94a3b8),
                         };
                         let active = self.selected == index

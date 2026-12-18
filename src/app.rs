@@ -25,7 +25,6 @@ pub struct EasyTier {
     selected: usize,
     page: Page,
     engine: Option<Engine>,
-    pending_toast: Option<String>,
 }
 
 impl EasyTier {
@@ -37,7 +36,6 @@ impl EasyTier {
             selected: 0,
             page: Page::Devices,
             engine: None,
-            pending_toast: None,
         }
     }
 
@@ -80,9 +78,6 @@ impl App for EasyTier {
             let Some(entry) = self.config.networks.iter_mut().find(|e| e.net.id == id) else {
                 continue;
             };
-            if let State::Failed(error) = &status.state {
-                self.pending_toast = Some(format!("{}: {error}", entry.net.name));
-            }
             entry.status = status;
         }
         if app.windows().is_empty() {

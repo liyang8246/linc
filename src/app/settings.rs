@@ -144,7 +144,6 @@ impl EasyTier {
             }
             self.page = Page::Devices;
             self.config.save();
-            ui.toast("已删除网络");
             return;
         }
         let entry = &self.config.networks[index];
@@ -158,7 +157,6 @@ impl EasyTier {
                 )
             {
                 self.connect(index);
-                ui.toast("配置已更新，正在重新连接");
             }
         }
     }
