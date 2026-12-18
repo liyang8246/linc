@@ -301,13 +301,22 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                     ui.tooltip(&link, &row.protocols);
                                 }
                             });
-                            let level = latency_ms(row).map_or(0, |ms| {
+                            let latency = latency_ms(row);
+                            let level = latency.map_or(0, |ms| {
                                 signal_level(ms, row.loss_percent.unwrap_or_default())
                             });
-                            ui.stack().children(|ui| {
+                            let (_, signal) = ui.stack().children_with_response(|ui| {
                                 ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
                                 ui.image(signal_icon(level)).size(16, 16);
                             });
+                            match (latency, row.loss_percent) {
+                                (Some(ms), Some(loss)) => {
+                                    ui.tooltip(&signal, format_args!("{ms}ms · {loss}%"));
+                                }
+                                (Some(ms), None) => ui.tooltip(&signal, format_args!("{ms}ms")),
+                                (None, Some(loss)) => ui.tooltip(&signal, format_args!("{loss}%")),
+                                (None, None) => {}
+                            }
                         } else {
                             ui.row().w(link_w).children(|ui| {
                                 ui.image(lucide!(MINUS)).size(16, 16);
