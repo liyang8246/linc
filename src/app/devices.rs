@@ -95,6 +95,17 @@ fn latency_ms(peer: &engine::Peer) -> Option<u64> {
         .or_else(|| (peer.route.path_latency > 0).then_some(peer.route.path_latency as u64))
 }
 
+fn signal_level(ms: u64, loss_percent: u8) -> u64 {
+    let penalty = match loss_percent {
+        0 => 0,
+        1..5 => 1,
+        5..10 => 2,
+        10..15 => 3,
+        _ => 4,
+    };
+    4u64.saturating_sub(ms / 50 + penalty)
+}
+
 fn next_hop_name(status: &engine::Status, id: u32) -> String {
     status
         .peers
@@ -132,15 +143,14 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                     .text(next_hop_name(status, p.route.next_hop_peer_id));
             }
             let latency = latency_ms(p);
-            if latency.is_some() || p.loss_rate.is_some() {
+            if latency.is_some() || p.loss_percent.is_some() {
                 list.item("质量").children(|ui| {
                     ui.row().gap(10).children(|ui| {
                         if let Some(ms) = latency {
                             ui.text(format_args!("延迟 {ms} ms")).text_size(13);
                         }
-                        if let Some(loss) = p.loss_rate {
-                            ui.text(format_args!("丢包 {}%", (loss * 10000.).round() / 100.))
-                                .text_size(13);
+                        if let Some(loss) = p.loss_percent {
+                            ui.text(format_args!("丢包 {loss}%")).text_size(13);
                         }
                     });
                 });
@@ -258,8 +268,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         });
                         ui.row().w(ip_w).children(|ui| {
                             if let Some(ip) = ip {
-                                let copy =
-                                    ui.button(ip).small().ghost().tooltip("复制IP").response();
+                                let copy = ui.button(ip).small().ghost().response();
                                 if copy.hovered() {
                                     ui.set_cursor(cpui::CursorIcon::Pointer);
                                 }
@@ -271,20 +280,10 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             }
                         });
                         if let Some(row) = peer {
-                            let (symbol, label, color, rgb) = if row.route.cost <= 1 {
-                                (
-                                    lucide!(SPLINE, 0x059669),
-                                    "直连",
-                                    Color::hex(0x059669),
-                                    0x059669,
-                                )
+                            let (symbol, label, color) = if row.route.cost <= 1 {
+                                (lucide!(SPLINE, 0x059669), "直连", Color::hex(0x059669))
                             } else {
-                                (
-                                    lucide!(GRAPH_PATH, 0xd97706),
-                                    "中继",
-                                    Color::hex(0xd97706),
-                                    0xd97706,
-                                )
+                                (lucide!(GRAPH_PATH, 0xd97706), "中继", Color::hex(0xd97706))
                             };
                             ui.row().w(link_w).children(|ui| {
                                 let (_, link) = ui.row().gap(6).p(4).children_with_response(|ui| {
@@ -301,23 +300,13 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 }
                             });
                             let latency = latency_ms(row);
-                            let level = latency
-                                .map(|ms| {
-                                    if ms <= 30 {
-                                        4
-                                    } else if ms <= 80 {
-                                        3
-                                    } else if ms <= 150 {
-                                        2
-                                    } else {
-                                        1
-                                    }
-                                })
-                                .unwrap_or(0);
+                            let level = latency.map_or(0, |ms| {
+                                signal_level(ms, row.loss_percent.unwrap_or_default())
+                            });
                             ui.row().gap(6).children(|ui| {
                                 ui.stack().children(|ui| {
                                     ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
-                                    ui.image(signal_icon(level, rgb)).size(16, 16);
+                                    ui.image(signal_icon(level)).size(16, 16);
                                 });
                                 if let Some(ms) = latency {
                                     ui.text(format_args!("{ms}ms")).text_size(13);
@@ -430,13 +419,12 @@ impl EasyTier {
                                 ui.image(lucide!(MINUS)).size(16, 16);
                             }
                             if ui
-                                .button("复制 IP")
+                                .button("")
                                 .icon(lucide!(COPY))
-                                .icon_only()
+                                .aria_label("复制 IP")
                                 .ghost()
                                 .small()
                                 .disabled(ip.is_none())
-                                .tooltip("复制 IP")
                                 .clicked()
                             {
                                 ui.copy_text(ip.unwrap());

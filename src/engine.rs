@@ -38,7 +38,7 @@ pub struct Peer {
     pub rx_bytes: Option<u64>,
     pub tx_bps: u64,
     pub rx_bps: u64,
-    pub loss_rate: Option<f64>,
+    pub loss_percent: Option<u8>,
     pub latency_ms: Option<u64>,
 }
 
@@ -230,7 +230,7 @@ impl Tracked {
                     rx_bytes,
                     tx_bps,
                     rx_bps,
-                    loss_rate: pair.get_loss_rate(),
+                    loss_percent: pair.get_loss_rate().map(|rate| (rate * 100.).round() as u8),
                     route: pair.route.unwrap(),
                     latency_ms: latency_us.map(|us| us.div_ceil(1000)),
                 });

@@ -35,18 +35,12 @@ macro_rules! icon {
 
 pub(crate) use icon as lucide;
 
-pub(crate) fn signal_icon(level: u8, rgb: u32) -> &'static Bitmap {
-    match (level, rgb) {
-        (0, 0x059669) => lucide!(SIGNAL_ZERO, 0x059669),
-        (1, 0x059669) => lucide!(SIGNAL_LOW, 0x059669),
-        (2, 0x059669) => lucide!(SIGNAL_MEDIUM, 0x059669),
-        (3, 0x059669) => lucide!(SIGNAL_HIGH, 0x059669),
-        (4, 0x059669) => lucide!(SIGNAL, 0x059669),
-        (0, 0xd97706) => lucide!(SIGNAL_ZERO, 0xd97706),
-        (1, 0xd97706) => lucide!(SIGNAL_LOW, 0xd97706),
-        (2, 0xd97706) => lucide!(SIGNAL_MEDIUM, 0xd97706),
-        (3, 0xd97706) => lucide!(SIGNAL_HIGH, 0xd97706),
-        (4, 0xd97706) => lucide!(SIGNAL, 0xd97706),
-        _ => lucide!(SIGNAL_ZERO),
+pub(crate) fn signal_icon(level: u64) -> &'static Bitmap {
+    match level {
+        4 => lucide!(SIGNAL, 0x059669),
+        3 => lucide!(SIGNAL_HIGH, 0xeab308),
+        2 => lucide!(SIGNAL_MEDIUM, 0xeab308),
+        1 => lucide!(SIGNAL_LOW, 0xdc2626),
+        _ => lucide!(SIGNAL_ZERO, 0xdc2626),
     }
 }
