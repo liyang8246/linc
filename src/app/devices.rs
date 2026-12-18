@@ -131,16 +131,23 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
             list.item("代理网段").text(p.route.proxy_cidrs.join("\n"));
         }
         list.item("连接").children(|ui| {
-            ui.flow().w_fill().gap(6).children(|ui| {
+            ui.row().items_center().gap(6).children(|ui| {
                 match peer {
                     None => {
                         ui.badge("本机").primary();
                     }
                     Some(p) if p.route.cost == 1 => {
-                        ui.badge("直连").success();
+                        let label = if p.protocols.is_empty() {
+                            "直连"
+                        } else {
+                            p.protocols.as_str()
+                        };
+                        ui.badge(label).success().icon(lucide!(SPLINE, 0x059669));
                     }
                     Some(_) => {
-                        ui.badge("中继").warning();
+                        ui.badge("中继")
+                            .warning()
+                            .icon(lucide!(GRAPH_PATH, 0xd97706));
                     }
                 }
                 if let Some(stun) = stun {
@@ -148,7 +155,7 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                         NatType::Unknown => "NAT 未知",
                         NatType::OpenInternet => "公网",
                         NatType::NoPat => "无 PAT",
-                        NatType::FullCone => "全锥型",
+                        NatType::FullCone => "全锥形",
                         NatType::Restricted => "地址受限",
                         NatType::PortRestricted => "端口受限",
                         NatType::Symmetric => "对称型",
@@ -156,11 +163,6 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                         NatType::SymmetricEasyInc => "对称递增",
                         NatType::SymmetricEasyDec => "对称递减",
                     });
-                }
-                if let Some(p) = peer
-                    && !p.protocols.is_empty()
-                {
-                    ui.text(&p.protocols).text_size(13);
                 }
             });
         });
@@ -195,7 +197,7 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                 }
             }
         }
-        list.item("内核版本").text(version);
+        list.item("内核").text(version);
     });
 }
 
@@ -348,7 +350,6 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             ui.hover_card(&info)
                                 .side(cpui::Side::Left)
                                 .align(cpui::Align::Center)
-                                .w(340)
                                 .children(|ui| device_details(ui, status, peer));
                         });
                     });
