@@ -1,11 +1,13 @@
-use crate::paths;
+#[rustfmt::skip]
+pub(crate) mod lucide;
+
 use cpui::Bitmap;
 
 pub(crate) fn rasterize(path: &str, rgb: u32, size: u32) -> Bitmap {
     use zeno::{Cap, Join, Mask, Stroke, Transform};
     let side = size * 3;
     let scale = side as f32 / 24.;
-    let width = if path == paths::DOT { 9.6 } else { 1.7 };
+    let width = if path == lucide::DOT { 9.6 } else { 1.7 };
     let (mask, _) = Mask::new(path)
         .size(side, side)
         .transform(Some(Transform::scale(scale, scale)))
@@ -16,7 +18,7 @@ pub(crate) fn rasterize(path: &str, rgb: u32, size: u32) -> Bitmap {
     Bitmap::from_rgba(side, side, rgba).unwrap()
 }
 
-macro_rules! lucide {
+macro_rules! icon {
     ($name:ident) => {
         lucide!($name, 0x64748b)
     };
@@ -25,13 +27,13 @@ macro_rules! lucide {
     };
     ($name:ident, $rgb:expr, $size:expr) => {{
         static ICON: std::sync::LazyLock<cpui::Bitmap> = std::sync::LazyLock::new(|| {
-            $crate::icons::rasterize($crate::paths::$name, $rgb, $size)
+            $crate::icons::rasterize($crate::icons::lucide::$name, $rgb, $size)
         });
         &*ICON
     }};
 }
 
-pub(crate) use lucide;
+pub(crate) use icon as lucide;
 
 pub(crate) fn signal_icon(level: u8, rgb: u32) -> &'static Bitmap {
     match (level, rgb) {

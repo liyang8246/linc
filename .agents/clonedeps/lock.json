@@ -1,5 +1,11 @@
 [
   {
+    "name": "base64",
+    "resolvedVersion": "0.22.1",
+    "repoUrl": "https://github.com/marshallpierce/rust-base64.git",
+    "ref": "e14400697453bcc85997119b874bc03d9601d0af"
+  },
+  {
     "name": "easytier",
     "resolvedVersion": "2.7.1",
     "repoUrl": "https://github.com/EasyTier/EasyTier.git",

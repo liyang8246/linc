@@ -10,6 +10,13 @@ use crate::{
 use add::AddForm;
 use cpui::{App, AppControl, Bitmap, Options, Ui};
 
+#[derive(serde::Serialize, serde::Deserialize)]
+struct SharedNetwork {
+    name: String,
+    secret: String,
+    peers: Vec<String>,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
     Devices,

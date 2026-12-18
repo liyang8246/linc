@@ -1,8 +1,9 @@
-use super::{EasyTier, Page};
+use super::{EasyTier, Page, SharedNetwork};
 use crate::{
     engine,
     icons::{lucide, signal_icon},
 };
+use base64::prelude::*;
 use cpui::{Color, Style, Theme, Ui};
 
 #[derive(Clone, Copy)]
@@ -358,10 +359,12 @@ impl EasyTier {
         }
         if share {
             let network = &self.config.networks[index].net;
-            ui.copy_text(format_args!(
-                "网络名称: {}\n网络密码: {}",
-                network.name, network.secret
-            ));
+            let shared = SharedNetwork {
+                name: network.name.clone(),
+                secret: network.secret.clone(),
+                peers: network.peers.clone(),
+            };
+            ui.copy_text(BASE64_STANDARD.encode(serde_json::to_vec(&shared).unwrap()));
         }
         if connect {
             self.connect(index);

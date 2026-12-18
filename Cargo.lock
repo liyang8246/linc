@@ -2066,6 +2066,7 @@ dependencies = [
 name = "easytier-cpui"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "cpui",
  "easytier",
  "easytier-core",

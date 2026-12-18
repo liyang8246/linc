@@ -1,8 +1,9 @@
 use super::{
-    EasyTier, NetworkEntry, Page,
+    EasyTier, NetworkEntry, Page, SharedNetwork,
     settings::{divider, group, setting_row},
 };
 use crate::{config, engine, icons::lucide};
+use base64::prelude::*;
 use cpui::{Style, Ui};
 
 pub(super) struct AddForm {
@@ -214,19 +215,42 @@ impl EasyTier {
                         });
                     });
                     group(ui, |ui| form.peer_list(ui));
-                    ui.row().w_fill().h_fill().items_end().children(|ui| {
-                        ui.spacer();
-                        submit = ui
-                            .button("添加网络")
-                            .primary()
-                            .w(96)
-                            .disabled(
-                                form.draft.is_some()
-                                    || form.name.trim().is_empty()
-                                    || form.peers.trim().is_empty(),
-                            )
-                            .clicked();
-                    });
+                    ui.row()
+                        .w_fill()
+                        .h_fill()
+                        .items_end()
+                        .gap(8)
+                        .children(|ui| {
+                            ui.spacer();
+                            if ui
+                                .button("从剪贴板导入")
+                                .icon(lucide!(CLIPBOARD))
+                                .outline()
+                                .clicked()
+                                && let Some(text) = ui.clipboard_text()
+                                && let Ok(json) = BASE64_STANDARD.decode(text.trim())
+                                && let Ok(shared) = serde_json::from_slice::<SharedNetwork>(&json)
+                                && !shared.name.trim().is_empty()
+                                && shared.name.chars().count() <= 32
+                                && shared.peers.iter().any(|peer| !peer.trim().is_empty())
+                            {
+                                form.name = shared.name;
+                                form.password = shared.secret;
+                                form.peers = shared.peers.join("\n");
+                                form.draft = None;
+                                form.editing = false;
+                            }
+                            submit = ui
+                                .button("添加网络")
+                                .icon(lucide!(PLUS, 0xffffff))
+                                .primary()
+                                .disabled(
+                                    form.draft.is_some()
+                                        || form.name.trim().is_empty()
+                                        || form.peers.trim().is_empty(),
+                                )
+                                .clicked();
+                        });
                 });
             if submit {
                 let peers: Vec<String> = form
