@@ -264,6 +264,8 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             ui.text(name).text_size(13);
                             if peer.is_none() {
                                 ui.badge("本机").primary();
+                            } else if peer.is_some_and(|p| p.is_public) {
+                                ui.badge("公共");
                             }
                         });
                         ui.row().w(ip_w).children(|ui| {

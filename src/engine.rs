@@ -31,6 +31,7 @@ pub enum State {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Peer {
     pub name: String,
+    pub is_public: bool,
     pub ipv4: Option<String>,
     pub route: Route,
     pub protocols: String,
@@ -218,12 +219,15 @@ impl Tracked {
                     rx_bytes.unwrap_or_default(),
                     now,
                 );
+                let public_name = route.hostname.strip_prefix("PublicServer_");
+                let name = public_name.unwrap_or(&route.hostname);
                 peers.push(Peer {
-                    name: if route.hostname.is_empty() {
+                    name: if name.is_empty() {
                         format!("节点 {}", route.peer_id)
                     } else {
-                        route.hostname.clone()
+                        name.to_owned()
                     },
+                    is_public: public_name.is_some(),
                     ipv4: route.ipv4_addr.map(plain_ip),
                     protocols: pair.get_conn_protos().unwrap_or_default().join(", "),
                     tx_bytes,
