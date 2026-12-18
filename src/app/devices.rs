@@ -90,6 +90,19 @@ fn format_bytes(bytes: u64) -> String {
     unreachable!()
 }
 
+fn latency_ms(peer: &engine::Peer) -> Option<u64> {
+    peer.latency_ms
+        .or_else(|| (peer.route.path_latency > 0).then_some(peer.route.path_latency as u64))
+}
+
+fn next_hop_name(status: &engine::Status, id: u32) -> String {
+    status
+        .peers
+        .iter()
+        .find(|p| p.route.peer_id == id)
+        .map_or_else(|| id.to_string(), |p| p.name.clone())
+}
+
 fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Peer>) {
     let node = &status.node;
     let (ip, stun, version) = match peer {
@@ -107,7 +120,7 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
             list.item("连接").children(|ui| {
                 ui.row().gap(6).children(|ui| {
                     if p.route.cost == 1 {
-                        ui.badge("p2p").success();
+                        ui.badge("直连").success();
                     } else {
                         ui.badge("中继").warning();
                     }
@@ -115,16 +128,10 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                 });
             });
             if p.route.cost > 1 {
-                let id = p.route.next_hop_peer_id;
-                if let Some(hop) = status.peers.iter().find(|hop| hop.route.peer_id == id) {
-                    list.item("下一跳").text(&hop.name);
-                } else {
-                    list.item("下一跳").text(id);
-                }
+                list.item("下一跳")
+                    .text(next_hop_name(status, p.route.next_hop_peer_id));
             }
-            let latency = p
-                .latency_ms
-                .or_else(|| (p.route.path_latency > 0).then_some(p.route.path_latency as u64));
+            let latency = latency_ms(p);
             if latency.is_some() || p.loss_rate.is_some() {
                 list.item("质量").children(|ui| {
                     ui.row().gap(10).children(|ui| {
@@ -186,7 +193,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
         return;
     }
 
-    let [name_w, ip_w, link_w] = [220, 140, 120];
+    let [name_w, ip_w, link_w] = [220, 140, 104];
     let count = status.peers.len() + 1;
     let row_h = 46.0;
     let separator = 1.0;
@@ -249,13 +256,20 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 ui.badge("本机").primary();
                             }
                         });
-                        if let Some(ip) = ip {
-                            ui.text(ip).w(ip_w).text_size(13);
-                        } else {
-                            ui.row().w(ip_w).children(|ui| {
+                        ui.row().w(ip_w).children(|ui| {
+                            if let Some(ip) = ip {
+                                let copy =
+                                    ui.button(ip).small().ghost().tooltip("复制IP").response();
+                                if copy.hovered() {
+                                    ui.set_cursor(cpui::CursorIcon::Pointer);
+                                }
+                                if copy.clicked() {
+                                    ui.copy_text(ip);
+                                }
+                            } else {
                                 ui.image(lucide!(MINUS)).size(16, 16);
-                            });
-                        }
+                            }
+                        });
                         if let Some(row) = peer {
                             let (symbol, label, color, rgb) = if row.route.cost <= 1 {
                                 (
@@ -272,12 +286,22 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                     0xd97706,
                                 )
                             };
-                            ui.row().w(link_w).gap(6).children(|ui| {
-                                ui.image(symbol).size(16, 16);
-                                ui.text(label).text_size(13).text_color(color);
+                            ui.row().w(link_w).children(|ui| {
+                                let (_, link) = ui.row().gap(6).p(4).children_with_response(|ui| {
+                                    ui.image(symbol).size(16, 16);
+                                    ui.text(label).text_size(13).text_color(color);
+                                });
+                                if row.route.cost > 1 {
+                                    ui.tooltip(
+                                        &link,
+                                        next_hop_name(status, row.route.next_hop_peer_id),
+                                    );
+                                } else if !row.protocols.is_empty() {
+                                    ui.tooltip(&link, &row.protocols);
+                                }
                             });
-                            let level = row
-                                .latency_ms
+                            let latency = latency_ms(row);
+                            let level = latency
                                 .map(|ms| {
                                     if ms <= 30 {
                                         4
@@ -290,9 +314,14 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                     }
                                 })
                                 .unwrap_or(0);
-                            ui.stack().children(|ui| {
-                                ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
-                                ui.image(signal_icon(level, rgb)).size(16, 16);
+                            ui.row().gap(6).children(|ui| {
+                                ui.stack().children(|ui| {
+                                    ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
+                                    ui.image(signal_icon(level, rgb)).size(16, 16);
+                                });
+                                if let Some(ms) = latency {
+                                    ui.text(format_args!("{ms}ms")).text_size(13);
+                                }
                             });
                         } else {
                             ui.row().w(link_w).children(|ui| {
