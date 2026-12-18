@@ -1,3 +1,11 @@
+## 项目约束
+
+实验阶段原型, 只求跑通:
+
+- 最少代码: 不加没人要的抽象、配置、兼容层.
+- 错误一律 `unwrap`, 不做兜底.
+- `winc` 是唯一最佳实践来源: 代码与结构都必须对照 winc 已有实现, 不另造一套.
+
 <!-- clonedeps head -->
 ## Cloned Dependency Source
 
@@ -5,7 +13,7 @@ Read-only dependency source repositories are available under `.agents/clonedeps/
 
 | Dependency | Version | Path |
 | --- | --- | --- |
-| `cpui` | `0.3.0` | `.agents/clonedeps/repos/cpui__6987` |
+| `cpui` | `0.4.0` | `.agents/clonedeps/repos/cpui__e8ed` |
 | `easytier` | `2.7.1` | `.agents/clonedeps/repos/easytier__0d9c` |
 | `easytier-core` | `2.7.1` | `.agents/clonedeps/repos/easytier-core__0d9c` |
 | `winc` | `0.3.601` | `.agents/clonedeps/repos/winc__9c1c` |

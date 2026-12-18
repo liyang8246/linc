@@ -4,7 +4,7 @@ edition = "2024"
 version = "0.1.0"
 
 [dependencies]
-cpui = { version = "0.3", features = ["png"] }
+cpui = { version = "0.4", features = ["png"] }
 zeno = "0.3"
 # EasyTier 2.7.1 未发布到 crates.io（最新 2.0.3），只能按 commit 固定 git 源。
 easytier = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
