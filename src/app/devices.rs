@@ -274,6 +274,7 @@ impl EasyTier {
                 .px(16)
                 .gap(8)
                 .bg(PANEL)
+                .border(1, t.border.alpha(0.65))
                 .rounded(12)
                 .children(|ui| {
                     ui.column().w(140).gap(4).children(|ui| {

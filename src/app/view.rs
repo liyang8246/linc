@@ -1,6 +1,6 @@
 use super::{EasyTier, Page};
 use crate::{engine, icons::lucide};
-use cpui::{Color, Theme, Ui};
+use cpui::{Color, Style, Theme, Ui};
 
 pub(super) const PANEL: Color = Color::hex(0xf4f6f9);
 
@@ -41,11 +41,12 @@ impl EasyTier {
             FRAME.call_once(crate::platform::apply_frame);
         }
         let t = ui.theme();
+        let divider = Style::default().w_fill().h(1).bg(t.border.alpha(0.65));
         let mut action = None;
         ui.column().w_fill().h_fill().gap(0).children(|ui| {
             ui.row()
                 .w_fill()
-                .h(42)
+                .h(41)
                 .px(10)
                 .gap(4)
                 .bg(PANEL)
@@ -135,6 +136,7 @@ impl EasyTier {
                         ui.close_window();
                     }
                 });
+            ui.container(divider);
             match self.page {
                 Page::Add => ui.with_theme(
                     Theme {
@@ -153,6 +155,7 @@ impl EasyTier {
                 Page::Network => self.network_config(ui),
                 Page::Devices => self.devices_page(ui),
             }
+            ui.container(divider);
             let (tx, rx) = self
                 .config
                 .networks
@@ -162,7 +165,7 @@ impl EasyTier {
                 .unwrap_or((0, 0));
             ui.row()
                 .w_fill()
-                .h(28)
+                .h(27)
                 .px(12)
                 .gap(6)
                 .bg(PANEL)
