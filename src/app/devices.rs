@@ -5,6 +5,7 @@ use crate::{
 };
 use base64::prelude::*;
 use cpui::{Color, Style, Theme, Ui};
+use easytier::proto::common::NatType;
 
 #[derive(Clone, Copy)]
 enum ToolsAction {
@@ -124,20 +125,46 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
         if let Some(ip) = ip {
             list.item("虚拟 IPv4 地址").text(ip);
         }
-        if let Some(p) = peer {
-            if !p.route.proxy_cidrs.is_empty() {
-                list.item("代理网段").text(p.route.proxy_cidrs.join("\n"));
-            }
-            list.item("连接").children(|ui| {
-                ui.row().gap(6).children(|ui| {
-                    if p.route.cost == 1 {
+        if let Some(p) = peer
+            && !p.route.proxy_cidrs.is_empty()
+        {
+            list.item("代理网段").text(p.route.proxy_cidrs.join("\n"));
+        }
+        list.item("连接").children(|ui| {
+            ui.flow().w_fill().gap(6).children(|ui| {
+                match peer {
+                    None => {
+                        ui.badge("本机").primary();
+                    }
+                    Some(p) if p.route.cost == 1 => {
                         ui.badge("直连").success();
-                    } else {
+                    }
+                    Some(_) => {
                         ui.badge("中继").warning();
                     }
+                }
+                if let Some(stun) = stun {
+                    ui.badge(match stun.udp_nat_type() {
+                        NatType::Unknown => "NAT 未知",
+                        NatType::OpenInternet => "公网",
+                        NatType::NoPat => "无 PAT",
+                        NatType::FullCone => "全锥型",
+                        NatType::Restricted => "地址受限",
+                        NatType::PortRestricted => "端口受限",
+                        NatType::Symmetric => "对称型",
+                        NatType::SymUdpFirewall => "对称防火墙",
+                        NatType::SymmetricEasyInc => "对称递增",
+                        NatType::SymmetricEasyDec => "对称递减",
+                    });
+                }
+                if let Some(p) = peer
+                    && !p.protocols.is_empty()
+                {
                     ui.text(&p.protocols).text_size(13);
-                });
+                }
             });
+        });
+        if let Some(p) = peer {
             if p.route.cost > 1 {
                 list.item("下一跳")
                     .text(next_hop_name(status, p.route.next_hop_peer_id));
@@ -167,21 +194,6 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                     ));
                 }
             }
-        } else {
-            list.item("连接").text("本机");
-        }
-        if let Some(stun) = stun {
-            list.item("NAT 类型")
-                .text(match stun.udp_nat_type().as_str_name() {
-                    "PortRestricted" => "Port Restricted",
-                    "FullCone" => "Full Cone",
-                    "OpenInternet" => "Open Internet",
-                    "NoPat" => "No PAT",
-                    "SymUdpFirewall" => "Sym UDP Firewall",
-                    "SymmetricEasyInc" => "Symmetric Easy Inc",
-                    "SymmetricEasyDec" => "Symmetric Easy Dec",
-                    nat => nat,
-                });
         }
         list.item("内核版本").text(version);
     });
