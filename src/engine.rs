@@ -229,7 +229,7 @@ impl Tracked {
                     },
                     is_public: public_name.is_some(),
                     ipv4: route.ipv4_addr.map(plain_ip),
-                    protocols: pair.get_conn_protos().unwrap_or_default().join(", "),
+                    protocols: pair.get_conn_protos().unwrap_or_default().join(" "),
                     tx_bytes,
                     rx_bytes,
                     tx_bps,

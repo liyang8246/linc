@@ -217,7 +217,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
         return;
     }
 
-    let [name_w, ip_w, link_w] = [220, 140, 104];
+    let [name_w, ip_w, link_w, signal_w, speed_w] = [192, 136, 76, 52, 104];
     let count = status.peers.len() + 1;
     let row_h = 46.0;
     let separator = 1.0;
@@ -243,9 +243,20 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         .w(name_w)
                         .text_size(12)
                         .muted();
-                    ui.text("虚拟 IP").w(ip_w).text_size(12).muted();
-                    ui.text("连接方式").w(link_w).text_size(12).muted();
-                    ui.text("信号").text_size(12).muted();
+                    for (label, width) in [
+                        ("虚拟 IP", ip_w),
+                        ("连接方式", link_w),
+                        ("信号", signal_w),
+                        ("网速", speed_w),
+                    ] {
+                        ui.text(label)
+                            .w(width)
+                            .text_align(cpui::Align::Center)
+                            .text_size(12)
+                            .muted();
+                    }
+                    ui.spacer();
+                    ui.text("信息").text_size(12).muted();
                 });
             ui.scroll().w_fill().h(body_h).gap(0).children(|ui| {
                 for peer in std::iter::once(None).chain(status.peers.iter().map(Some)) {
@@ -282,7 +293,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 ui.badge("公共");
                             }
                         });
-                        ui.row().w(ip_w).children(|ui| {
+                        ui.row().w(ip_w).justify_center().children(|ui| {
                             if let Some(ip) = ip {
                                 let copy = ui.button(ip).small().ghost().response();
                                 if copy.hovered() {
@@ -296,47 +307,59 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             }
                         });
                         if let Some(row) = peer {
-                            let (symbol, label, color) = if row.route.cost <= 1 {
-                                (lucide!(SPLINE, 0x059669), "直连", Color::hex(0x059669))
+                            let (symbol, label) = if row.route.cost <= 1 {
+                                (lucide!(SPLINE, 0x059669), "直连")
                             } else {
-                                (lucide!(GRAPH_PATH, 0xd97706), "中继", Color::hex(0xd97706))
+                                (lucide!(GRAPH_PATH, 0xd97706), "中继")
                             };
-                            ui.row().w(link_w).children(|ui| {
-                                let (_, link) = ui.row().gap(6).p(4).children_with_response(|ui| {
-                                    ui.image(symbol).size(16, 16);
-                                    ui.text(label).text_size(13).text_color(color);
+                            ui.row().w(link_w).justify_center().children(|ui| {
+                                let (_, link) = ui.row().p(4).children_with_response(|ui| {
+                                    ui.image(symbol).size(16, 16).alt(label);
                                 });
                                 if row.route.cost > 1 {
-                                    ui.tooltip(
-                                        &link,
-                                        next_hop_name(status, row.route.next_hop_peer_id),
-                                    );
-                                } else if !row.protocols.is_empty() {
-                                    ui.tooltip(&link, &row.protocols);
+                                    let hop = next_hop_name(status, row.route.next_hop_peer_id);
+                                    ui.tooltip(&link, format_args!("{label} · {hop}"));
+                                } else if row.protocols.is_empty() {
+                                    ui.tooltip(&link, label);
+                                } else {
+                                    ui.tooltip(&link, format_args!("{label} · {}", row.protocols));
                                 }
                             });
                             let latency = latency_ms(row);
                             let level = latency.map_or(0, |ms| {
                                 signal_level(ms, row.loss_percent.unwrap_or_default())
                             });
-                            let (_, signal) = ui.stack().children_with_response(|ui| {
-                                ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
-                                ui.image(signal_icon(level)).size(16, 16);
-                            });
-                            match (latency, row.loss_percent) {
-                                (Some(ms), Some(loss)) => {
-                                    ui.tooltip(&signal, format_args!("{ms}ms · {loss}%"));
+                            ui.row().w(signal_w).justify_center().children(|ui| {
+                                let (_, signal) = ui.stack().children_with_response(|ui| {
+                                    ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
+                                    ui.image(signal_icon(level)).size(16, 16);
+                                });
+                                match (latency, row.loss_percent) {
+                                    (Some(ms), Some(loss)) => {
+                                        ui.tooltip(&signal, format_args!("{ms}ms · {loss}%"));
+                                    }
+                                    (Some(ms), None) => ui.tooltip(&signal, format_args!("{ms}ms")),
+                                    (None, Some(loss)) => {
+                                        ui.tooltip(&signal, format_args!("{loss}%"))
+                                    }
+                                    (None, None) => {}
                                 }
-                                (Some(ms), None) => ui.tooltip(&signal, format_args!("{ms}ms")),
-                                (None, Some(loss)) => ui.tooltip(&signal, format_args!("{loss}%")),
-                                (None, None) => {}
-                            }
-                        } else {
-                            ui.row().w(link_w).children(|ui| {
-                                ui.image(lucide!(MINUS)).size(16, 16);
                             });
-                            ui.image(lucide!(MINUS)).size(16, 16);
+                        } else {
+                            for width in [link_w, signal_w] {
+                                ui.row().w(width).justify_center().children(|ui| {
+                                    ui.image(lucide!(MINUS)).size(16, 16);
+                                });
+                            }
                         }
+                        let speed = match peer {
+                            Some(p) => p.tx_bps.saturating_add(p.rx_bps),
+                            None => status.tx_bps.saturating_add(status.rx_bps),
+                        };
+                        ui.text(super::view::format_rate(speed))
+                            .w(speed_w)
+                            .text_align(cpui::Align::Center)
+                            .text_size(13);
                         ui.spacer();
                         ui.key((status.node.peer_id, id), |ui| {
                             let (_, info) = ui
