@@ -79,6 +79,97 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
     action
 }
 
+fn format_bytes(bytes: u64) -> String {
+    let mut value = bytes as f64;
+    for unit in ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"] {
+        if value < 1024.0 {
+            return format!("{} {unit}", (value * 10.).round() / 10.);
+        }
+        value /= 1024.;
+    }
+    unreachable!()
+}
+
+fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Peer>) {
+    let node = &status.node;
+    let (ip, stun, version) = match peer {
+        Some(p) => (p.route.ipv4_addr, &p.route.stun_info, &p.route.version),
+        None => (node.virtual_ipv4, &node.stun_info, &node.version),
+    };
+    ui.description_list().children(|list| {
+        if let Some(ip) = ip {
+            list.item("虚拟 IPv4 地址").text(ip);
+        }
+        if let Some(p) = peer {
+            if !p.route.proxy_cidrs.is_empty() {
+                list.item("代理网段").text(p.route.proxy_cidrs.join("\n"));
+            }
+            list.item("连接").children(|ui| {
+                ui.row().gap(6).children(|ui| {
+                    if p.route.cost == 1 {
+                        ui.badge("p2p").success();
+                    } else {
+                        ui.badge("中继").warning();
+                    }
+                    ui.text(&p.protocols).text_size(13);
+                });
+            });
+            if p.route.cost > 1 {
+                let id = p.route.next_hop_peer_id;
+                if let Some(hop) = status.peers.iter().find(|hop| hop.route.peer_id == id) {
+                    list.item("下一跳").text(&hop.name);
+                } else {
+                    list.item("下一跳").text(id);
+                }
+            }
+            let latency = p
+                .latency_ms
+                .or_else(|| (p.route.path_latency > 0).then_some(p.route.path_latency as u64));
+            if latency.is_some() || p.loss_rate.is_some() {
+                list.item("质量").children(|ui| {
+                    ui.row().gap(10).children(|ui| {
+                        if let Some(ms) = latency {
+                            ui.text(format_args!("延迟 {ms} ms")).text_size(13);
+                        }
+                        if let Some(loss) = p.loss_rate {
+                            ui.text(format_args!("丢包 {}%", (loss * 10000.).round() / 100.))
+                                .text_size(13);
+                        }
+                    });
+                });
+            }
+            for (label, bytes, rate) in [
+                ("上传", p.tx_bytes, p.tx_bps),
+                ("下载", p.rx_bytes, p.rx_bps),
+            ] {
+                if let Some(bytes) = bytes {
+                    list.item(label).text(format_args!(
+                        "{} · {}",
+                        format_bytes(bytes),
+                        super::view::format_rate(rate)
+                    ));
+                }
+            }
+        } else {
+            list.item("连接").text("本机");
+        }
+        if let Some(stun) = stun {
+            list.item("NAT 类型")
+                .text(match stun.udp_nat_type().as_str_name() {
+                    "PortRestricted" => "Port Restricted",
+                    "FullCone" => "Full Cone",
+                    "OpenInternet" => "Open Internet",
+                    "NoPat" => "No PAT",
+                    "SymUdpFirewall" => "Sym UDP Firewall",
+                    "SymmetricEasyInc" => "Symmetric Easy Inc",
+                    "SymmetricEasyDec" => "Symmetric Easy Dec",
+                    nat => nat,
+                });
+        }
+        list.item("内核版本").text(version);
+    });
+}
+
 fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
     let t = ui.theme();
     if !matches!(status.state, engine::State::Running) {
@@ -95,53 +186,13 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
         return;
     }
 
-    enum Kind {
-        Local,
-        Server,
-        Device,
-    }
-    struct Row {
-        name: String,
-        ip: String,
-        local: bool,
-        kind: Kind,
-        cost: i32,
-        latency_ms: Option<u64>,
-    }
-    let mut rows = vec![Row {
-        name: status
-            .hostname
-            .clone()
-            .unwrap_or_else(|| "本机".to_string()),
-        ip: status.ipv4.clone().unwrap_or_else(|| "—".to_string()),
-        local: true,
-        kind: Kind::Local,
-        cost: 0,
-        latency_ms: None,
-    }];
-    for peer in &status.peers {
-        let kind = if peer.is_server() {
-            Kind::Server
-        } else {
-            Kind::Device
-        };
-        rows.push(Row {
-            name: peer.name.clone(),
-            ip: peer.ipv4.clone().unwrap_or_else(|| "—".to_string()),
-            local: false,
-            kind,
-            cost: peer.cost,
-            latency_ms: peer.latency_ms,
-        });
-    }
-
     let [name_w, ip_w, link_w] = [220, 140, 120];
-    let count = rows.len();
+    let count = status.peers.len() + 1;
     let row_h = 46.0;
     let separator = 1.0;
     let max_body =
         (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(row_h + separator);
-    let body_h = (rows.len() as f32 * (row_h + separator)).min(max_body);
+    let body_h = (count as f32 * (row_h + separator)).min(max_body);
     ui.column()
         .w_fill()
         .h(40.0 + body_h)
@@ -166,27 +217,47 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                     ui.text("信号").text_size(12).muted();
                 });
             ui.scroll().w_fill().h(body_h).gap(0).children(|ui| {
-                for row in rows {
+                for peer in std::iter::once(None).chain(status.peers.iter().map(Some)) {
+                    let (id, name, ip, icon) = match peer {
+                        Some(p) => (
+                            p.route.peer_id,
+                            p.name.as_str(),
+                            &p.ipv4,
+                            if p.is_server() {
+                                lucide!(SERVER)
+                            } else {
+                                lucide!(LAPTOP)
+                            },
+                        ),
+                        None => (
+                            status.node.peer_id,
+                            if status.node.hostname.is_empty() {
+                                "本机"
+                            } else {
+                                status.node.hostname.as_str()
+                            },
+                            &status.ipv4,
+                            lucide!(MONITOR),
+                        ),
+                    };
                     ui.container(Style::default().w_fill().h(1).bg(t.border));
                     ui.row().w_fill().h(row_h).px(16).gap(0).children(|ui| {
                         ui.row().w(name_w).gap(6).children(|ui| {
-                            let icon = match row.kind {
-                                Kind::Local => lucide!(MONITOR),
-                                Kind::Server => lucide!(SERVER),
-                                Kind::Device => lucide!(LAPTOP),
-                            };
                             ui.image(icon).size(16, 16);
-                            ui.text(row.name).text_size(13);
-                            if row.local {
+                            ui.text(name).text_size(13);
+                            if peer.is_none() {
                                 ui.badge("本机").primary();
                             }
                         });
-                        ui.text(row.ip).w(ip_w).text_size(13);
-                        if row.local {
-                            ui.text("—").w(link_w);
-                            ui.text("—");
+                        if let Some(ip) = ip {
+                            ui.text(ip).w(ip_w).text_size(13);
                         } else {
-                            let (symbol, label, color, rgb) = if row.cost <= 1 {
+                            ui.row().w(ip_w).children(|ui| {
+                                ui.image(lucide!(MINUS)).size(16, 16);
+                            });
+                        }
+                        if let Some(row) = peer {
+                            let (symbol, label, color, rgb) = if row.route.cost <= 1 {
                                 (
                                     lucide!(SPLINE, 0x059669),
                                     "直连",
@@ -223,9 +294,28 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
                                 ui.image(signal_icon(level, rgb)).size(16, 16);
                             });
+                        } else {
+                            ui.row().w(link_w).children(|ui| {
+                                ui.image(lucide!(MINUS)).size(16, 16);
+                            });
+                            ui.image(lucide!(MINUS)).size(16, 16);
                         }
                         ui.spacer();
-                        ui.image(lucide!(CHEVRON_RIGHT)).size(16, 16);
+                        ui.key((status.node.peer_id, id), |ui| {
+                            let (_, info) = ui
+                                .row()
+                                .p(4)
+                                .rounded(6)
+                                .hover(|s| s.bg(t.secondary))
+                                .children_with_response(|ui| {
+                                    ui.image(lucide!(INFO)).size(16, 16).alt("设备详情");
+                                });
+                            ui.hover_card(&info)
+                                .side(cpui::Side::Left)
+                                .align(cpui::Align::Center)
+                                .w(340)
+                                .children(|ui| device_details(ui, status, peer));
+                        });
                     });
                 }
             });
@@ -303,21 +393,24 @@ impl EasyTier {
                     ui.container(Style::default().w(1).h(40).bg(t.border));
                     ui.column().px(10).gap(2).children(|ui| {
                         ui.text("本机虚拟 IP").text_size(12).muted();
-                        let ip = entry.status.ipv4.clone().unwrap_or_else(|| "—".to_string());
+                        let ip = entry.status.ipv4.as_deref();
                         ui.row().gap(4).children(|ui| {
-                            ui.text(ip.as_str()).text_size(16).font_semibold();
-                            let has_ip = entry.status.ipv4.is_some();
+                            if let Some(ip) = ip {
+                                ui.text(ip).text_size(16).font_semibold();
+                            } else {
+                                ui.image(lucide!(MINUS)).size(16, 16);
+                            }
                             if ui
                                 .button("复制 IP")
                                 .icon(lucide!(COPY))
                                 .icon_only()
                                 .ghost()
                                 .small()
-                                .disabled(!has_ip)
+                                .disabled(ip.is_none())
                                 .tooltip("复制 IP")
                                 .clicked()
                             {
-                                ui.copy_text(&ip);
+                                ui.copy_text(ip.unwrap());
                             }
                         });
                     });

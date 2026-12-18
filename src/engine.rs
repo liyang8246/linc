@@ -5,7 +5,10 @@ use easytier::common::config::{
     NetworkingMethod, TomlConfigLoader,
 };
 use easytier::instance::factory::native_instance_manager_with_runtime;
-use easytier::proto::api::manage::NetworkInstanceRunningInfo;
+use easytier::proto::api::{
+    instance::Route,
+    manage::{MyNodeInfo, NetworkInstanceRunningInfo},
+};
 use easytier_core::management::{ConfigFileControl, network_instance_running_info};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -29,7 +32,13 @@ pub enum State {
 pub struct Peer {
     pub name: String,
     pub ipv4: Option<String>,
-    pub cost: i32,
+    pub route: Route,
+    pub protocols: String,
+    pub tx_bytes: Option<u64>,
+    pub rx_bytes: Option<u64>,
+    pub tx_bps: u64,
+    pub rx_bps: u64,
+    pub loss_rate: Option<f64>,
     pub latency_ms: Option<u64>,
 }
 
@@ -43,7 +52,7 @@ impl Peer {
 pub struct Status {
     pub state: State,
     pub ipv4: Option<String>,
-    pub hostname: Option<String>,
+    pub node: MyNodeInfo,
     pub peers: Vec<Peer>,
     pub tx_bps: u64,
     pub rx_bps: u64,
@@ -151,7 +160,7 @@ fn run(commands: Receiver<Command>, events: Sender<(Uuid, Status)>, waker: Waker
             let info = runtime
                 .block_on(network_instance_running_info(instance.as_ref()))
                 .unwrap();
-            let status = item.update(&info);
+            let status = item.update(info);
             let stopped = status.state == State::Stopped;
             if stopped {
                 runtime
@@ -172,16 +181,16 @@ fn run(commands: Receiver<Command>, events: Sender<(Uuid, Status)>, waker: Waker
 }
 
 impl Tracked {
-    fn update(&mut self, info: &NetworkInstanceRunningInfo) -> Status {
+    fn update(&mut self, info: NetworkInstanceRunningInfo) -> Status {
         let now = Instant::now();
-        let (tx, rx) = traffic_totals(info);
-        let (tx_bps, rx_bps) = rate(self.counters, tx, rx, now);
-        self.counters = Some((tx, rx, now));
+        let (tx, rx) = traffic_totals(&info);
+        let previous = self.counters.replace((tx, rx, now));
+        let (tx_bps, rx_bps) = rate(previous, tx, rx, now);
         if info.running
-            && let Some(my) = &info.my_node_info
+            && let Some(my) = info.my_node_info
         {
             let mut peers = Vec::new();
-            for pair in &info.peer_route_pairs {
+            for pair in info.peer_route_pairs {
                 let Some(route) = &pair.route else { continue };
                 if route.cost <= 0 || route.peer_id == my.peer_id {
                     continue;
@@ -193,6 +202,22 @@ impl Tracked {
                         .filter(|us| *us > 0)
                         .min()
                 });
+                let tx_bytes = pair.get_tx_bytes();
+                let rx_bytes = pair.get_rx_bytes();
+                let last = previous.and_then(|(_, _, time)| {
+                    let p = self
+                        .status
+                        .peers
+                        .iter()
+                        .find(|p| p.route.peer_id == route.peer_id)?;
+                    Some((p.tx_bytes?, p.rx_bytes?, time))
+                });
+                let (tx_bps, rx_bps) = rate(
+                    last,
+                    tx_bytes.unwrap_or_default(),
+                    rx_bytes.unwrap_or_default(),
+                    now,
+                );
                 peers.push(Peer {
                     name: if route.hostname.is_empty() {
                         format!("节点 {}", route.peer_id)
@@ -200,7 +225,13 @@ impl Tracked {
                         route.hostname.clone()
                     },
                     ipv4: route.ipv4_addr.map(plain_ip),
-                    cost: route.cost,
+                    protocols: pair.get_conn_protos().unwrap_or_default().join(", "),
+                    tx_bytes,
+                    rx_bytes,
+                    tx_bps,
+                    rx_bps,
+                    loss_rate: pair.get_loss_rate(),
+                    route: pair.route.unwrap(),
                     latency_ms: latency_us.map(|us| us.div_ceil(1000)),
                 });
             }
@@ -208,7 +239,7 @@ impl Tracked {
             return Status {
                 state: State::Running,
                 ipv4: my.virtual_ipv4.map(plain_ip),
-                hostname: (!my.hostname.is_empty()).then(|| my.hostname.clone()),
+                node: my,
                 peers,
                 tx_bps,
                 rx_bps,

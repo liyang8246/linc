@@ -18,7 +18,7 @@ pub(super) fn light_theme() -> Theme {
     }
 }
 
-fn format_rate(bytes: u64) -> String {
+pub(super) fn format_rate(bytes: u64) -> String {
     const UNITS: [&str; 4] = ["B/s", "KB/s", "MB/s", "GB/s"];
     let mut value = bytes as f64;
     let mut unit = 0;
