@@ -629,7 +629,6 @@ impl EasyTier {
             self.selected = self.config.networks.len() - 1;
             self.page = Page::Devices;
             self.config.save();
-            self.connect(self.selected);
         }
     }
 }
