@@ -19,7 +19,7 @@ pub fn build() {
         println!("cargo:rerun-if-changed={}", dir.join(file).display());
     }
     env::set_current_dir(dir).unwrap();
-    embed_resource::compile_for("app.rc", ["easytier-cpui"], embed_resource::NONE)
+    embed_resource::compile_for("app.rc", ["linc"], embed_resource::NONE)
         .manifest_required()
         .unwrap();
 }

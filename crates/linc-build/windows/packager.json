@@ -1,0 +1,42 @@
+[
+  {
+    "name": "linc-windows-x64",
+    "productName": "Linc",
+    "version": "0.1.0",
+    "identifier": "app.linc.desktop",
+    "description": "EasyTier desktop client",
+    "authors": ["Linc"],
+    "category": "Utility",
+    "targetTriple": "x86_64-pc-windows-msvc",
+    "beforePackagingCommand": "cargo build --release --locked --target x86_64-pc-windows-msvc -p linc-app",
+    "binariesDir": "../../../target/x86_64-pc-windows-msvc/release",
+    "outDir": "../../../target/packages",
+    "icons": ["logo.ico"],
+    "binaries": [{"path": "linc", "main": true}],
+    "resources": [
+      {"src": "third_party/x86_64/Packet.dll", "target": "Packet.dll"},
+      {"src": "third_party/x86_64/wintun.dll", "target": "wintun.dll"},
+      {"src": "third_party/WINTUN-LICENSE.txt", "target": "WINTUN-LICENSE.txt"}
+    ]
+  },
+  {
+    "name": "linc-windows-arm64",
+    "productName": "Linc",
+    "version": "0.1.0",
+    "identifier": "app.linc.desktop",
+    "description": "EasyTier desktop client",
+    "authors": ["Linc"],
+    "category": "Utility",
+    "targetTriple": "aarch64-pc-windows-msvc",
+    "beforePackagingCommand": "cargo build --release --locked --target aarch64-pc-windows-msvc -p linc-app",
+    "binariesDir": "../../../target/aarch64-pc-windows-msvc/release",
+    "outDir": "../../../target/packages",
+    "icons": ["logo.ico"],
+    "binaries": [{"path": "linc", "main": true}],
+    "resources": [
+      {"src": "third_party/aarch64/Packet.dll", "target": "Packet.dll"},
+      {"src": "third_party/aarch64/wintun.dll", "target": "wintun.dll"},
+      {"src": "third_party/WINTUN-LICENSE.txt", "target": "WINTUN-LICENSE.txt"}
+    ]
+  }
+]

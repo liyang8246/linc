@@ -19,6 +19,6 @@ zeno.workspace = true
 linc-build.workspace = true
 
 [[bin]]
-name = "easytier-cpui"
+name = "linc"
 path = "src/main.rs"
 test = false
