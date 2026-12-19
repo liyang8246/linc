@@ -1,4 +1,9 @@
-#[cfg(windows)]
+use std::path::PathBuf;
+
+pub fn config_dir() -> PathBuf {
+    PathBuf::from(std::env::var_os("APPDATA").unwrap()).join("Linc")
+}
+
 pub fn apply_frame() {
     use windows_sys::Win32::{
         Foundation::HWND,

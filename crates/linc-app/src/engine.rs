@@ -1,4 +1,5 @@
-use crate::config::{LogLevel, Network};
+use crate::config::{LogLevel, Network, P2p};
+use crate::i18n as tr;
 use cpui::Waker;
 use easytier::common::config::{
     ConfigLoader as _, FileLoggerConfig, LoggingConfig, NetworkConfig, NetworkConfigExt,
@@ -71,7 +72,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn start(waker: Waker, level: LogLevel) -> Self {
-        let dir = crate::config::config_dir().join("logs");
+        let dir = linc_platform::config_dir().join("logs");
         std::fs::create_dir_all(&dir).unwrap();
         let logging = LoggingConfig::builder()
             .file_logger(FileLoggerConfig {
@@ -223,7 +224,7 @@ impl Tracked {
                 let name = public_name.unwrap_or(&route.hostname);
                 peers.push(Peer {
                     name: if name.is_empty() {
-                        format!("节点 {}", route.peer_id)
+                        format!("{} {}", tr::peer(), route.peer_id)
                     } else {
                         name.to_owned()
                     },
@@ -308,7 +309,7 @@ fn plain_ip(ip: impl std::fmt::Display) -> String {
     ip.to_string().split('/').next().unwrap().to_string()
 }
 
-fn easytier_config(net: &Network, dev_name: &str) -> TomlConfigLoader {
+pub fn network_config(net: &Network, dev_name: &str) -> NetworkConfig {
     let mut config = NetworkConfig::default();
     config.instance_id = Some(net.id.to_string());
     config.network_name = Some(net.name.trim().to_string());
@@ -325,9 +326,35 @@ fn easytier_config(net: &Network, dev_name: &str) -> TomlConfigLoader {
         .filter(|peer| !peer.is_empty())
         .collect();
     config.disable_encryption = Some(!net.encrypted);
-    let toml = config.gen_config().unwrap();
-    let mut flags = toml.get_flags();
-    flags.default_protocol = net.protocol.easytier().to_owned();
-    toml.set_flags(flags);
+    let advanced = &net.advanced;
+    let s = &advanced.switches;
+    config.latency_first = Some(s.latency_first);
+    config.enable_magic_dns = Some(s.magic_dns);
+    config.enable_udp_broadcast_relay = Some(s.udp_broadcast_relay);
+    config.bind_device = Some(s.bind_device);
+    config.disable_ipv6 = Some(s.disable_ipv6);
+    config.disable_upnp = Some(s.disable_upnp);
+    config.enable_kcp_proxy = Some(s.kcp_proxy);
+    config.enable_quic_proxy = Some(s.quic_proxy);
+    config.disable_tcp_hole_punching = Some(s.disable_tcp_hole_punching);
+    config.disable_udp_hole_punching = Some(s.disable_udp_hole_punching);
+    config.disable_p2p = Some(advanced.p2p == P2p::Disabled);
+    config.p2p_only = Some(advanced.p2p == P2p::Only);
+    config.lazy_p2p = Some(advanced.p2p == P2p::Lazy);
+    config.mtu = Some(advanced.mtu.into());
+    config.proxy_cidrs = advanced.subnets.clone();
+    config.enable_manual_routes = Some(!advanced.routes.is_empty());
+    config.routes = advanced.routes.clone();
+    config
+}
+
+fn easytier_config(net: &Network, dev_name: &str) -> TomlConfigLoader {
+    let toml = network_config(net, dev_name).gen_config().unwrap();
+    debug_assert_eq!(toml.get_flags().mtu, u32::from(net.advanced.mtu));
+    if let Some(protocol) = net.protocol.easytier() {
+        let mut flags = toml.get_flags();
+        flags.default_protocol = protocol.to_owned();
+        toml.set_flags(flags);
+    }
     toml
 }

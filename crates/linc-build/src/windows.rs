@@ -1,12 +1,10 @@
 use std::{env, fs, path::PathBuf};
 
-fn main() {
-    if env::var_os("CARGO_CFG_WINDOWS").is_none() {
-        return;
-    }
+pub fn build() {
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
-    let src = format!("third_party/{arch}");
-    println!("cargo:rerun-if-changed={src}");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("windows");
+    let src = dir.join("third_party").join(arch);
+    println!("cargo:rerun-if-changed={}", src.display());
 
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let dest = out
@@ -15,11 +13,12 @@ fn main() {
         .and_then(|dir| dir.parent())
         .unwrap();
     for dll in ["wintun.dll", "Packet.dll"] {
-        fs::copy(format!("{src}/{dll}"), dest.join(dll)).unwrap();
+        fs::copy(src.join(dll), dest.join(dll)).unwrap();
     }
     for file in ["app.rc", "app.manifest", "logo.ico"] {
-        println!("cargo:rerun-if-changed={file}");
+        println!("cargo:rerun-if-changed={}", dir.join(file).display());
     }
+    env::set_current_dir(dir).unwrap();
     embed_resource::compile_for("app.rc", ["easytier-cpui"], embed_resource::NONE)
         .manifest_required()
         .unwrap();

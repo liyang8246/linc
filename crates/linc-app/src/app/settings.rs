@@ -1,4 +1,6 @@
 use super::EasyTier;
+use crate::i18n as tr;
+use crate::i18n::Language;
 use crate::{config, icons::lucide};
 use cpui::{Bitmap, Style, Ui};
 
@@ -42,19 +44,39 @@ impl EasyTier {
         let before = self.config.settings;
         ui.column().w_fill().h_fill().p(16).gap(16).children(|ui| {
             group(ui, |ui| {
-                setting(ui, lucide!(ROCKET), "开机启动 Linc", |ui| {
+                setting(ui, lucide!(ROCKET), tr::launch(), |ui| {
                     ui.switch(&mut self.config.settings.launch, "");
                 });
             });
             group(ui, |ui| {
-                setting(ui, lucide!(SCROLL_TEXT), "日志级别", |ui| {
-                    ui.select(&mut self.config.settings.log_level, &config::LogLevel::ALL)
-                        .w(164);
+                setting(ui, lucide!(SCROLL_TEXT), tr::log_level(), |ui| {
+                    ui.select(
+                        &mut self.config.settings.log_level,
+                        &config::LogLevel::choices(),
+                    )
+                    .w(164);
+                });
+            });
+            group(ui, |ui| {
+                setting(ui, lucide!(LANGUAGES), tr::language(), |ui| {
+                    ui.select(
+                        &mut self.config.settings.language,
+                        &[
+                            (Language::System, tr::system()),
+                            (Language::ZhCn, "简体中文"),
+                            (Language::EnUs, "English"),
+                        ],
+                    )
+                    .w(164);
                 });
             });
         });
 
         if self.config.settings != before {
+            if self.config.settings.language != before.language {
+                self.config.settings.language.apply();
+                ui.set_locale(crate::i18n::locale());
+            }
             if self.config.settings.log_level != before.log_level {
                 easytier::common::log::set_file_level(self.config.settings.log_level.easytier())
                     .unwrap();

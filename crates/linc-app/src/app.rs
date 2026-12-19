@@ -37,6 +37,7 @@ pub struct EasyTier {
 
 impl EasyTier {
     pub fn new(config: Config) -> Self {
+        config.settings.language.apply();
         Self {
             logo: Bitmap::from_png(include_bytes!("../logo.png")).unwrap(),
             add: NetworkForm::default(),
@@ -50,6 +51,7 @@ impl EasyTier {
 
     pub fn options(&self) -> Options {
         Options::new("EasyTier")
+            .locale(crate::i18n::locale())
             .size(640, 480)
             .resizable(false)
             .decorations(false)

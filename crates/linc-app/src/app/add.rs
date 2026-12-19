@@ -2,9 +2,12 @@ use super::{
     EasyTier, NetworkEntry, Page, SharedNetwork,
     settings::{divider, group, setting_row},
 };
+use crate::i18n as tr;
 use crate::{config, engine, icons::lucide};
 use base64::prelude::*;
+use config::P2p;
 use cpui::{Style, Ui};
+use easytier::common::config::NetworkConfigExt;
 
 pub(super) struct NetworkForm {
     name: String,
@@ -15,8 +18,8 @@ pub(super) struct NetworkForm {
     protocol: config::Protocol,
     encrypted: bool,
     advanced: bool,
-    options: [bool; ADVANCED.len()],
-    p2p: &'static str,
+    options: config::Switches,
+    p2p: P2p,
     subnets: AddressList,
     routes: AddressList,
     mtu: String,
@@ -58,6 +61,7 @@ struct AddressDraft {
 
 impl Default for NetworkForm {
     fn default() -> Self {
+        let advanced = config::Advanced::default();
         Self {
             name: String::new(),
             password: String::new(),
@@ -70,27 +74,14 @@ impl Default for NetworkForm {
             protocol: config::Protocol::Auto,
             encrypted: true,
             advanced: false,
-            options: ADVANCED.map(|(_, checked, _)| checked),
-            p2p: "自动",
+            options: advanced.switches,
+            p2p: advanced.p2p,
             subnets: AddressList::default(),
             routes: AddressList::default(),
-            mtu: "1380".into(),
+            mtu: advanced.mtu.to_string(),
         }
     }
 }
-
-const ADVANCED: [(&str, bool, &str); 10] = [
-    ("延迟优先", false, "优先选择延迟更低的路径"),
-    ("魔法 DNS", false, "通过节点名称解析虚拟 IP"),
-    ("UDP 广播中继", false, "在节点间中继 UDP 广播包"),
-    ("仅使用物理网卡", true, "避免通过虚拟网卡连接其他节点"),
-    ("禁用 IPv6", false, "不使用 IPv6 建立连接"),
-    ("禁用 UPnP", false, "不使用 UPnP 自动映射端口"),
-    ("KCP 代理", false, "通过 KCP 代理 TCP 流量"),
-    ("QUIC 代理", false, "通过 QUIC 代理 TCP 流量"),
-    ("禁用 TCP 打洞", false, "不通过 TCP 尝试穿透 NAT"),
-    ("禁用 UDP 打洞", false, "不通过 UDP 尝试穿透 NAT"),
-];
 
 impl NetworkForm {
     pub(super) fn import_clipboard(&mut self, ui: &mut Ui<'_>) {
@@ -103,10 +94,11 @@ impl NetworkForm {
         {
             self.name = shared.name;
             self.password = shared.secret;
-            self.peers = AddressList {
-                lines: shared.peers.join("\n"),
-                ..Default::default()
-            };
+            self.peers = AddressList::from_lines(&shared.peers);
+        } else {
+            ui.toast(tr::invalid_clipboard())
+                .danger()
+                .icon(lucide!(CIRCLE_ALERT));
         }
     }
 
@@ -115,14 +107,16 @@ impl NetworkForm {
             name: net.name.clone(),
             password: net.secret.clone(),
             node: net.hostname.clone(),
-            peers: AddressList {
-                lines: net.peers.join("\n"),
-                ..Default::default()
-            },
+            peers: AddressList::from_lines(&net.peers),
             protocol: net.protocol,
             startup: net.startup,
             encrypted: net.encrypted,
-            ..Self::default()
+            advanced: false,
+            options: net.advanced.switches.clone(),
+            p2p: net.advanced.p2p,
+            mtu: net.advanced.mtu.to_string(),
+            subnets: AddressList::from_lines(&net.advanced.subnets),
+            routes: AddressList::from_lines(&net.advanced.routes),
         }
     }
 
@@ -132,23 +126,57 @@ impl NetworkForm {
         } else {
             lucide!(CHEVRON_RIGHT)
         };
-        if ui.button("高级设置").icon(arrow).small().ghost().clicked() {
+        if ui
+            .button(tr::advanced())
+            .icon(arrow)
+            .small()
+            .ghost()
+            .clicked()
+        {
             self.advanced = !self.advanced;
         }
         if !self.advanced {
             return;
         }
         group(ui, |ui| {
-            for (row, pair) in self.options.chunks_mut(2).enumerate() {
+            let s = &mut self.options;
+            let mut switches = [
+                (
+                    &mut s.latency_first,
+                    tr::latency_first(),
+                    tr::latency_hint(),
+                ),
+                (&mut s.magic_dns, tr::magic_dns(), tr::dns_hint()),
+                (
+                    &mut s.udp_broadcast_relay,
+                    tr::relay_udp(),
+                    tr::relay_hint(),
+                ),
+                (&mut s.bind_device, tr::physical(), tr::physical_hint()),
+                (&mut s.disable_ipv6, tr::no_ipv6(), tr::ipv6_hint()),
+                (&mut s.disable_upnp, tr::no_upnp(), tr::upnp_hint()),
+                (&mut s.kcp_proxy, tr::kcp(), tr::kcp_hint()),
+                (&mut s.quic_proxy, tr::quic(), tr::quic_hint()),
+                (
+                    &mut s.disable_tcp_hole_punching,
+                    tr::no_tcp(),
+                    tr::tcp_hint(),
+                ),
+                (
+                    &mut s.disable_udp_hole_punching,
+                    tr::no_udp(),
+                    tr::udp_hint(),
+                ),
+            ];
+            for (row, pair) in switches.chunks_mut(2).enumerate() {
                 if row > 0 {
                     divider(ui);
                 }
                 ui.row().w_fill().h(39).gap(28).children(|ui| {
-                    for (col, checked) in pair.iter_mut().enumerate() {
-                        let (label, _, hint) = ADVANCED[row * 2 + col];
+                    for (checked, label, hint) in pair {
                         ui.row().w_fill().children(|ui| {
-                            let text = ui.text(label).text_size(13).response();
-                            ui.tooltip(&text, hint);
+                            let text = ui.text(*label).text_size(13).response();
+                            ui.tooltip(&text, *hint);
                             ui.spacer();
                             ui.switch(checked, "");
                         });
@@ -156,13 +184,19 @@ impl NetworkForm {
                 });
             }
             divider(ui);
-            setting_row(ui, 39, lucide!(NETWORK), "P2P 模式", |ui| {
-                let modes = ["自动", "禁用 P2P", "仅 P2P", "延迟 P2P"].map(|m| (m, m));
+            setting_row(ui, 39, lucide!(NETWORK), tr::p2p(), |ui| {
+                let modes = [
+                    (P2p::Auto, tr::auto()),
+                    (P2p::Disabled, tr::disabled()),
+                    (P2p::Only, tr::only()),
+                    (P2p::Lazy, tr::lazy()),
+                ];
                 ui.select(&mut self.p2p, &modes).w(130);
             });
             divider(ui);
-            setting_row(ui, 39, lucide!(WIFI), "首选协议", |ui| {
-                ui.select(&mut self.protocol, &config::Protocol::ALL).w(130);
+            setting_row(ui, 39, lucide!(WIFI), tr::protocol(), |ui| {
+                ui.select(&mut self.protocol, &config::Protocol::choices())
+                    .w(130);
             });
             divider(ui);
             setting_row(ui, 39, lucide!(RULER), "MTU", |ui| {
@@ -175,6 +209,22 @@ impl NetworkForm {
 }
 
 impl AddressList {
+    fn from_lines(lines: &[String]) -> Self {
+        Self {
+            lines: lines.join("\n"),
+            ..Default::default()
+        }
+    }
+
+    fn values(&self) -> Vec<String> {
+        self.lines
+            .lines()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect()
+    }
+
     fn add_button(&mut self, ui: &mut Ui<'_>, label: &str) {
         if ui
             .button(label)
@@ -217,28 +267,28 @@ impl AddressList {
         let subnet = !matches!(kind, AddressKind::Peer);
         let (title, icon, item, add_label, remove_label, placeholder) = match kind {
             AddressKind::Route => (
-                "自定义路由",
+                tr::routes(),
                 lucide!(SIGNPOST),
                 lucide!(ROUTE),
-                "添加路由",
-                "移除路由",
-                "每行一个 CIDR 网段",
+                tr::add_route(),
+                tr::remove_route(),
+                tr::cidr(),
             ),
             AddressKind::Subnet => (
-                "子网代理",
+                tr::subnets(),
                 lucide!(ROUTE),
                 lucide!(NETWORK),
-                "添加子网",
-                "移除子网",
-                "每行一个 CIDR 网段",
+                tr::add_subnet(),
+                tr::remove_subnet(),
+                tr::cidr(),
             ),
             AddressKind::Peer => (
-                "初始节点",
+                tr::peers(),
                 lucide!(GLOBE),
                 lucide!(PLUG),
-                "添加节点",
-                "移除节点",
-                "每行一个初始节点",
+                tr::add_peer(),
+                tr::remove_peer(),
+                tr::peer_hint(),
             ),
         };
         let count = self.lines.lines().filter(|s| !s.trim().is_empty()).count();
@@ -255,11 +305,7 @@ impl AddressList {
             if self.draft.is_some() {
                 return;
             }
-            let action = if self.editing {
-                "完成"
-            } else {
-                "批量编辑"
-            };
+            let action = if self.editing { tr::done() } else { tr::bulk() };
             if ui.button(action).small().link().clicked() {
                 self.editing = !self.editing;
             }
@@ -344,29 +390,40 @@ impl AddressList {
                 .text_input(&mut draft.host)
                 .w_fill()
                 .placeholder(if subnet {
-                    "网段，例如 192.168.1.0"
+                    tr::subnet_hint()
                 } else {
-                    "域名或 IP"
+                    tr::host()
                 })
                 .autofocus()
                 .submitted();
             let needs_port = !subnet && !draft.protocol.1.is_empty() && !draft.host.contains("://");
             if subnet {
                 ui.text("/").muted();
-                enter |= ui.text_input(&mut draft.prefix).w(80).max_length(3).placeholder("掩码").submitted();
+                enter |= ui
+                    .text_input(&mut draft.prefix)
+                    .w(80)
+                    .max_length(3)
+                    .placeholder(tr::prefix())
+                    .submitted();
             } else if needs_port {
                 enter |= ui
                     .text_input(&mut draft.port)
                     .w(80)
                     .max_length(5)
-                    .placeholder("端口")
+                    .placeholder(tr::port())
                     .submitted();
             }
             let invalid = if subnet {
-                !matches!((draft.host.trim().parse::<std::net::IpAddr>(), draft.prefix.parse::<u8>()),
-                    (Ok(ip), Ok(bits)) if bits <= if ip.is_ipv4() { 32 } else { 128 })
+                !matches!(
+                    (
+                        draft.host.trim().parse::<std::net::Ipv4Addr>(),
+                        draft.prefix.parse::<u8>()
+                    ),
+                    (Ok(_), Ok(0..=32))
+                )
             } else {
-                draft.host.trim().is_empty() || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)))
+                draft.host.trim().is_empty()
+                    || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)))
             };
             let add = ui
                 .button(add_label)
@@ -378,12 +435,12 @@ impl AddressList {
                 .disabled(invalid)
                 .clicked();
             if ui
-                .button("取消添加")
+                .button(tr::cancel_add())
                 .icon(lucide!(X))
                 .icon_only()
                 .ghost()
                 .small()
-                .tooltip("取消添加")
+                .tooltip(tr::cancel_add())
                 .clicked()
             {
                 self.draft = None;
@@ -414,36 +471,42 @@ impl EasyTier {
                 .gap(10)
                 .children(|ui| {
                     ui.scroll().w_fill().h_fill().gap(10).children(|ui| {
-                        ui.text("常规设置").text_sm();
+                        ui.text(tr::general()).text_sm();
                         group(ui, |ui| {
-                            setting_row(ui, 39, lucide!(NETWORK), "网络名称", |ui| {
+                            setting_row(ui, 39, lucide!(NETWORK), tr::name(), |ui| {
                                 ui.text_input(&mut form.name)
-                                    .placeholder("输入要创建或加入的网络名称")
+                                    .placeholder(tr::name_hint())
                                     .max_length(32)
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(KEY_ROUND), "网络密码", |ui| {
+                            setting_row(ui, 39, lucide!(KEY_ROUND), tr::password(), |ui| {
                                 ui.text_input(&mut form.password)
                                     .password()
-                                    .placeholder("输入网络密码")
+                                    .placeholder(tr::password_hint())
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(MONITOR), "本机名称", |ui| {
+                            setting_row(ui, 39, lucide!(MONITOR), tr::hostname(), |ui| {
                                 ui.text_input(&mut form.node)
-                                    .placeholder("留空则使用系统主机名")
+                                    .placeholder(tr::hostname_hint())
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(ROCKET), "随软件启动连接", |ui| {
+                            setting_row(ui, 39, lucide!(ROCKET), tr::startup(), |ui| {
                                 ui.switch(&mut form.startup, "");
                             });
                             if editing {
                                 divider(ui);
-                                setting_row(ui, 39, lucide!(SHIELD_CHECK), "数据加密", |ui| {
-                                    ui.switch(&mut form.encrypted, "");
-                                });
+                                setting_row(
+                                    ui,
+                                    39,
+                                    lucide!(SHIELD_CHECK),
+                                    tr::encryption(),
+                                    |ui| {
+                                        ui.switch(&mut form.encrypted, "");
+                                    },
+                                );
                             }
                         });
                         group(ui, |ui| form.peers.show(ui, AddressKind::Peer));
@@ -452,18 +515,18 @@ impl EasyTier {
                     ui.row().w_fill().h(34).gap(8).children(|ui| {
                         if editing {
                             ask_delete = ui
-                                .button("删除网络")
+                                .button(tr::delete_network())
                                 .icon(lucide!(TRASH, 0xffffff))
                                 .danger()
                                 .clicked();
                         }
                         ui.spacer();
                         if editing {
-                            if ui.button("取消").outline().clicked() {
+                            if ui.button(tr::cancel()).outline().clicked() {
                                 self.page = Page::Devices;
                             }
                         } else if ui
-                            .button("从剪贴板导入")
+                            .button(tr::import())
                             .icon(lucide!(CLIPBOARD))
                             .outline()
                             .clicked()
@@ -471,7 +534,11 @@ impl EasyTier {
                             form.import_clipboard(ui);
                         }
                         submit = ui
-                            .button(if editing { "保存" } else { "添加网络" })
+                            .button(if editing {
+                                tr::save()
+                            } else {
+                                tr::add_network()
+                            })
                             .icon(if editing {
                                 lucide!(CHECK, 0xffffff)
                             } else {
@@ -480,6 +547,8 @@ impl EasyTier {
                             .primary()
                             .disabled(
                                 form.peers.draft.is_some()
+                                    || form.routes.draft.is_some()
+                                    || form.subnets.draft.is_some()
                                     || form.name.trim().is_empty()
                                     || form.peers.lines.trim().is_empty(),
                             )
@@ -487,14 +556,12 @@ impl EasyTier {
                     });
                 });
             if submit {
-                let peers: Vec<String> = form
-                    .peers
-                    .lines
-                    .lines()
-                    .map(str::trim)
-                    .filter(|line| !line.is_empty())
-                    .map(str::to_owned)
-                    .collect();
+                let Ok(mtu @ 1..) = form.mtu.trim().parse::<u16>() else {
+                    ui.toast(tr::invalid_mtu())
+                        .danger()
+                        .icon(lucide!(CIRCLE_ALERT));
+                    return;
+                };
                 let net = config::Network {
                     id: if editing {
                         self.config.networks[index].net.id
@@ -504,11 +571,24 @@ impl EasyTier {
                     name: form.name.trim().to_string(),
                     secret: form.password.clone(),
                     hostname: form.node.trim().to_string(),
-                    peers,
+                    peers: form.peers.values(),
                     startup: form.startup,
                     protocol: form.protocol,
                     encrypted: form.encrypted,
+                    advanced: config::Advanced {
+                        switches: form.options.clone(),
+                        mtu,
+                        p2p: form.p2p,
+                        subnets: form.subnets.values(),
+                        routes: form.routes.values(),
+                    },
                 };
+                if engine::network_config(&net, "Linc").gen_config().is_err() {
+                    ui.toast(tr::invalid_network())
+                        .danger()
+                        .icon(lucide!(CIRCLE_ALERT));
+                    return;
+                }
                 *form = NetworkForm::default();
                 Some(net)
             } else {
@@ -527,12 +607,9 @@ impl EasyTier {
                 ui.open_dialog("delete-network");
             }
             let confirmed = ui
-                .alert_dialog("delete-network", "删除网络？")
-                .description(format_args!(
-                    "将删除「{}」并断开连接，此操作无法撤销。",
-                    self.config.networks[index].net.name
-                ))
-                .confirm("删除")
+                .alert_dialog("delete-network", tr::delete_title())
+                .description(tr::delete_message(&self.config.networks[index].net.name))
+                .confirm(tr::delete())
                 .danger()
                 .confirmed();
             if confirmed {

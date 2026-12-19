@@ -1,10 +1,10 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;
 mod config;
 mod engine;
+mod i18n;
 mod icons;
-mod platform;
 
 fn main() {
     let app = app::EasyTier::new(config::Config::load());

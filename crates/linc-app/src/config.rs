@@ -1,5 +1,7 @@
+use crate::i18n as tr;
+use linc_platform::config_dir;
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf};
+use std::fs;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -12,18 +14,21 @@ pub enum Protocol {
 }
 
 impl Protocol {
-    pub const ALL: [(Self, &'static str); 4] = [
-        (Self::Auto, "自动"),
-        (Self::Udp, "UDP"),
-        (Self::Tcp, "TCP"),
-        (Self::Quic, "QUIC"),
-    ];
+    pub fn choices() -> [(Self, &'static str); 4] {
+        [
+            (Self::Auto, tr::auto()),
+            (Self::Udp, "UDP"),
+            (Self::Tcp, "TCP"),
+            (Self::Quic, "QUIC"),
+        ]
+    }
 
-    pub fn easytier(self) -> &'static str {
+    pub fn easytier(self) -> Option<&'static str> {
         match self {
-            Self::Auto | Self::Tcp => "tcp",
-            Self::Udp => "udp",
-            Self::Quic => "quic",
+            Self::Auto => None,
+            Self::Tcp => Some("tcp"),
+            Self::Udp => Some("udp"),
+            Self::Quic => Some("quic"),
         }
     }
 }
@@ -39,12 +44,14 @@ pub enum LogLevel {
 }
 
 impl LogLevel {
-    pub const ALL: [(Self, &'static str); 4] = [
-        (Self::Info, "信息 (Info)"),
-        (Self::Warn, "警告 (Warn)"),
-        (Self::Error, "错误 (Error)"),
-        (Self::Debug, "调试 (Debug)"),
-    ];
+    pub fn choices() -> [(Self, &'static str); 4] {
+        [
+            (Self::Info, tr::info()),
+            (Self::Warn, tr::warn()),
+            (Self::Error, tr::error()),
+            (Self::Debug, tr::debug()),
+        ]
+    }
 
     pub fn easytier(self) -> &'static str {
         match self {
@@ -52,6 +59,54 @@ impl LogLevel {
             Self::Warn => "warn",
             Self::Error => "error",
             Self::Debug => "debug",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum P2p {
+    #[default]
+    Auto,
+    Disabled,
+    Only,
+    Lazy,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct Switches {
+    pub latency_first: bool,
+    pub magic_dns: bool,
+    pub udp_broadcast_relay: bool,
+    pub bind_device: bool,
+    pub disable_ipv6: bool,
+    pub disable_upnp: bool,
+    pub kcp_proxy: bool,
+    pub quic_proxy: bool,
+    pub disable_tcp_hole_punching: bool,
+    pub disable_udp_hole_punching: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Advanced {
+    pub switches: Switches,
+    pub p2p: P2p,
+    pub mtu: u16,
+    pub subnets: Vec<String>,
+    pub routes: Vec<String>,
+}
+
+impl Default for Advanced {
+    fn default() -> Self {
+        Self {
+            switches: Switches {
+                bind_device: true,
+                ..Default::default()
+            },
+            p2p: P2p::Auto,
+            mtu: 1380,
+            subnets: Vec::new(),
+            routes: Vec::new(),
         }
     }
 }
@@ -66,6 +121,8 @@ pub struct Network {
     pub startup: bool,
     pub protocol: Protocol,
     pub encrypted: bool,
+    #[serde(default)]
+    pub advanced: Advanced,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -78,6 +135,8 @@ pub struct NetworkEntry {
 
 #[derive(Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 pub struct Settings {
+    #[serde(default)]
+    pub language: crate::i18n::Language,
     pub log_level: LogLevel,
     pub launch: bool,
 }
@@ -86,17 +145,6 @@ pub struct Settings {
 pub struct Config {
     pub networks: Vec<NetworkEntry>,
     pub settings: Settings,
-}
-
-pub fn config_dir() -> PathBuf {
-    #[cfg(windows)]
-    let dir = PathBuf::from(std::env::var_os("APPDATA").unwrap()).join("Linc");
-    #[cfg(not(windows))]
-    let dir = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap()).join(".config"))
-        .join("linc");
-    dir
 }
 
 impl Config {

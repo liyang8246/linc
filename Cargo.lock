@@ -2063,23 +2063,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "easytier-cpui"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "cpui",
- "easytier",
- "easytier-core",
- "embed-resource",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
- "windows-sys 0.61.2",
- "zeno",
-]
-
-[[package]]
 name = "easytier-proto"
 version = "2.7.1"
 source = "git+https://github.com/EasyTier/EasyTier.git?rev=0d9c52b169dc2112687ddefcf571cd01d383193c#0d9c52b169dc2112687ddefcf571cd01d383193c"
@@ -3647,6 +3630,37 @@ dependencies = [
  "libc",
  "plain",
  "redox_syscall 0.9.5",
+]
+
+[[package]]
+name = "linc-app"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "cpui",
+ "easytier",
+ "easytier-core",
+ "linc-build",
+ "linc-platform",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+ "zeno",
+]
+
+[[package]]
+name = "linc-build"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+]
+
+[[package]]
+name = "linc-platform"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

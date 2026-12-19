@@ -1,4 +1,5 @@
 use super::{EasyTier, Page};
+use crate::i18n as tr;
 use crate::{engine, icons::lucide};
 use cpui::{Color, Style, Theme, Ui};
 
@@ -35,11 +36,8 @@ pub(super) fn format_rate(bytes: u64) -> String {
 
 impl EasyTier {
     pub(super) fn draw(&mut self, ui: &mut Ui<'_>) {
-        #[cfg(windows)]
-        {
-            static FRAME: std::sync::Once = std::sync::Once::new();
-            FRAME.call_once(crate::platform::apply_frame);
-        }
+        static FRAME: std::sync::Once = std::sync::Once::new();
+        FRAME.call_once(linc_platform::apply_frame);
         let t = ui.theme();
         let divider = Style::default().w_fill().h(1).bg(t.border.alpha(0.65));
         let mut action = None;
@@ -91,7 +89,10 @@ impl EasyTier {
                         ..t
                     };
                     if ui.with_theme(action_theme, |ui| {
-                        let add = ui.button("添加网络").icon_only().tooltip("添加网络");
+                        let add = ui
+                            .button(tr::add_network())
+                            .icon_only()
+                            .tooltip(tr::add_network());
                         if self.page == Page::Add {
                             add.icon(lucide!(PLUS, 0x2563eb)).clicked()
                         } else {
@@ -101,14 +102,17 @@ impl EasyTier {
                         action = Some(Action::Page(Page::Add));
                     }
                     ui.spacer();
-                    ui.button("日志")
+                    ui.button(tr::logs())
                         .icon(lucide!(SCROLL_TEXT, 0x475569))
                         .icon_only()
                         .ghost()
-                        .tooltip("日志");
+                        .tooltip(tr::logs());
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
-                        let gear = ui.button("设置").icon_only().tooltip("设置");
+                        let gear = ui
+                            .button(tr::settings())
+                            .icon_only()
+                            .tooltip(tr::settings());
                         if selected {
                             gear.icon(lucide!(SETTINGS, 0x2563eb)).clicked()
                         } else {
@@ -118,21 +122,21 @@ impl EasyTier {
                         action = Some(Action::Page(Page::Settings));
                     }
                     if ui
-                        .button("最小化")
+                        .button(tr::minimize())
                         .icon(lucide!(MINUS, 0x000000))
                         .icon_only()
                         .ghost()
-                        .tooltip("最小化")
+                        .tooltip(tr::minimize())
                         .clicked()
                     {
                         ui.minimize_window();
                     }
                     if ui
-                        .button("关闭")
+                        .button(tr::close())
                         .icon(lucide!(X, 0x000000))
                         .icon_only()
                         .ghost()
-                        .tooltip("关闭")
+                        .tooltip(tr::close())
                         .clicked()
                     {
                         ui.close_window();

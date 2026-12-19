@@ -1,4 +1,5 @@
 use super::{EasyTier, Page, SharedNetwork, view::PANEL};
+use crate::i18n as tr;
 use crate::{
     engine,
     icons::{lucide, signal_icon},
@@ -44,21 +45,21 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
                     } else {
                         lucide!(ROCKET)
                     };
-                    ui.toggle(startup, "开机自启")
+                    ui.toggle(startup, tr::autostart())
                         .icon(rocket)
                         .icon_only()
-                        .tooltip("开机自启");
+                        .tooltip(tr::autostart());
                 },
             );
             ui.with_theme(tools, |ui| {
                 if !connected {
                     ui.container(Style::default().w(1).h(30).bg(t.border));
                     if ui
-                        .button("网络配置")
+                        .button(tr::configure())
                         .icon(lucide!(SETTINGS_2))
                         .icon_only()
                         .ghost()
-                        .tooltip("网络配置")
+                        .tooltip(tr::configure())
                         .clicked()
                     {
                         action = ToolsAction::Config;
@@ -66,11 +67,11 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
                 }
                 ui.container(Style::default().w(1).h(30).bg(t.border));
                 if ui
-                    .button("分享网络")
+                    .button(tr::share())
                     .icon(lucide!(SHARE_2))
                     .icon_only()
                     .ghost()
-                    .tooltip("分享网络")
+                    .tooltip(tr::share())
                     .clicked()
                 {
                     action = ToolsAction::Share;
@@ -123,70 +124,72 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
     };
     ui.description_list().children(|list| {
         if let Some(ip) = ip {
-            list.item("虚拟 IPv4 地址").text(ip);
+            list.item(tr::ipv4()).text(ip);
         }
         if let Some(p) = peer
             && !p.route.proxy_cidrs.is_empty()
         {
-            list.item("代理网段").text(p.route.proxy_cidrs.join("\n"));
+            list.item(tr::proxy()).text(p.route.proxy_cidrs.join("\n"));
         }
-        list.item("连接").children(|ui| {
+        list.item(tr::link()).children(|ui| {
             ui.row().items_center().gap(6).children(|ui| {
                 match peer {
                     None => {
-                        ui.badge("本机").primary();
+                        ui.badge(tr::local()).primary();
                     }
                     Some(p) if p.route.cost == 1 => {
                         let label = if p.protocols.is_empty() {
-                            "直连"
+                            tr::direct()
                         } else {
                             p.protocols.as_str()
                         };
                         ui.badge(label).success().icon(lucide!(SPLINE, 0x059669));
                     }
                     Some(_) => {
-                        ui.badge("中继")
+                        ui.badge(tr::relay())
                             .warning()
                             .icon(lucide!(GRAPH_PATH, 0xd97706));
                     }
                 }
                 if let Some(stun) = stun {
                     ui.badge(match stun.udp_nat_type() {
-                        NatType::Unknown => "NAT 未知",
-                        NatType::OpenInternet => "公网",
-                        NatType::NoPat => "无 PAT",
-                        NatType::FullCone => "全锥形",
-                        NatType::Restricted => "地址受限",
-                        NatType::PortRestricted => "端口受限",
-                        NatType::Symmetric => "对称型",
-                        NatType::SymUdpFirewall => "对称防火墙",
-                        NatType::SymmetricEasyInc => "对称递增",
-                        NatType::SymmetricEasyDec => "对称递减",
+                        NatType::Unknown => tr::nat_unknown(),
+                        NatType::OpenInternet => tr::public_ip(),
+                        NatType::NoPat => tr::no_pat(),
+                        NatType::FullCone => tr::cone(),
+                        NatType::Restricted => tr::restricted(),
+                        NatType::PortRestricted => tr::port_restricted(),
+                        NatType::Symmetric => tr::symmetric(),
+                        NatType::SymUdpFirewall => tr::firewall(),
+                        NatType::SymmetricEasyInc => tr::inc(),
+                        NatType::SymmetricEasyDec => tr::dec(),
                     });
                 }
             });
         });
         if let Some(p) = peer {
             if p.route.cost > 1 {
-                list.item("下一跳")
+                list.item(tr::hop())
                     .text(next_hop_name(status, p.route.next_hop_peer_id));
             }
             let latency = latency_ms(p);
             if latency.is_some() || p.loss_percent.is_some() {
-                list.item("质量").children(|ui| {
+                list.item(tr::quality()).children(|ui| {
                     ui.row().gap(10).children(|ui| {
                         if let Some(ms) = latency {
-                            ui.text(format_args!("延迟 {ms} ms")).text_size(13);
+                            ui.text(format_args!("{} {ms} ms", tr::latency()))
+                                .text_size(13);
                         }
                         if let Some(loss) = p.loss_percent {
-                            ui.text(format_args!("丢包 {loss}%")).text_size(13);
+                            ui.text(format_args!("{} {loss}%", tr::loss()))
+                                .text_size(13);
                         }
                     });
                 });
             }
             for (label, bytes, rate) in [
-                ("上传", p.tx_bytes, p.tx_bps),
-                ("下载", p.rx_bytes, p.rx_bps),
+                (tr::upload(), p.tx_bytes, p.tx_bps),
+                (tr::download(), p.rx_bytes, p.rx_bps),
             ] {
                 if let Some(bytes) = bytes {
                     list.item(label).text(format_args!(
@@ -197,7 +200,7 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                 }
             }
         }
-        list.item("内核").text(version);
+        list.item(tr::core()).text(version);
     });
 }
 
@@ -212,7 +215,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
             .gap(12)
             .children(|ui| {
                 ui.image(lucide!(UNPLUG, 0x94a3b8, 34)).size(34, 34);
-                ui.text("连接网络后可查看设备").text_size(13).muted();
+                ui.text(tr::empty()).text_size(13).muted();
             });
         return;
     }
@@ -239,15 +242,15 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                 .h(40)
                 .bg(PANEL)
                 .children(|ui| {
-                    ui.text(format_args!("设备 · {count}"))
+                    ui.text(format_args!("{} · {count}", tr::devices()))
                         .w(name_w)
                         .text_size(12)
                         .muted();
                     for (label, width) in [
-                        ("虚拟 IP", ip_w),
-                        ("连接方式", link_w),
-                        ("信号", signal_w),
-                        ("网速", speed_w),
+                        (tr::ip(), ip_w),
+                        (tr::link_type(), link_w),
+                        (tr::signal(), signal_w),
+                        (tr::speed(), speed_w),
                     ] {
                         ui.text(label)
                             .w(width)
@@ -256,7 +259,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             .muted();
                     }
                     ui.spacer();
-                    ui.text("信息").text_size(12).muted();
+                    ui.text(tr::details()).text_size(12).muted();
                 });
             ui.scroll().w_fill().h(body_h).gap(0).children(|ui| {
                 for peer in std::iter::once(None).chain(status.peers.iter().map(Some)) {
@@ -274,7 +277,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         None => (
                             status.node.peer_id,
                             if status.node.hostname.is_empty() {
-                                "本机"
+                                tr::local()
                             } else {
                                 status.node.hostname.as_str()
                             },
@@ -288,9 +291,9 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             ui.image(icon).size(16, 16);
                             ui.text(name).text_size(13);
                             if peer.is_none() {
-                                ui.badge("本机").primary();
+                                ui.badge(tr::local()).primary();
                             } else if peer.is_some_and(|p| p.is_public) {
-                                ui.badge("公共");
+                                ui.badge(tr::public());
                             }
                         });
                         ui.row().w(ip_w).justify_center().children(|ui| {
@@ -308,9 +311,9 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         });
                         if let Some(row) = peer {
                             let (symbol, label) = if row.route.cost <= 1 {
-                                (lucide!(SPLINE, 0x059669), "直连")
+                                (lucide!(SPLINE, 0x059669), tr::direct())
                             } else {
-                                (lucide!(GRAPH_PATH, 0xd97706), "中继")
+                                (lucide!(GRAPH_PATH, 0xd97706), tr::relay())
                             };
                             ui.row().w(link_w).justify_center().children(|ui| {
                                 let (_, link) = ui.row().p(4).children_with_response(|ui| {
@@ -368,7 +371,9 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 .rounded(6)
                                 .hover(|s| s.bg(t.secondary))
                                 .children_with_response(|ui| {
-                                    ui.image(lucide!(INFO)).size(16, 16).alt("设备详情");
+                                    ui.image(lucide!(INFO))
+                                        .size(16, 16)
+                                        .alt(tr::device_details());
                                 });
                             ui.hover_card(&info)
                                 .side(cpui::Side::Left)
@@ -396,15 +401,15 @@ impl EasyTier {
                     .rounded(12)
                     .children(|ui| {
                         if ui
-                            .button("添加网络")
+                            .button(tr::add_network())
                             .icon(lucide!(PLUS, 0xffffff))
                             .primary()
                             .clicked()
                         {
                             self.page = Page::Add;
                         }
-                        ui.text("或").text_size(13).muted();
-                        if ui.button("从剪切板导入").outline().clicked() {
+                        ui.text(tr::or()).text_size(13).muted();
+                        if ui.button(tr::import()).outline().clicked() {
                             self.add.import_clipboard(ui);
                             self.page = Page::Add;
                         }
@@ -440,22 +445,23 @@ impl EasyTier {
                             engine::State::Running => {
                                 let peers = &entry.status.peers;
                                 if let Some(ms) = peers.iter().filter_map(|p| p.latency_ms).min() {
-                                    ui.badge(format_args!("已连接 · {ms}ms")).success();
+                                    ui.badge(format_args!("{} · {ms}ms", tr::connected()))
+                                        .success();
                                 } else {
-                                    ui.badge("已连接").success();
+                                    ui.badge(tr::connected()).success();
                                 }
                             }
                             engine::State::Starting => {
-                                ui.badge("连接中").warning();
+                                ui.badge(tr::starting()).warning();
                             }
                             engine::State::Stopped => {
-                                ui.badge("未连接");
+                                ui.badge(tr::stopped());
                             }
                         }
                     });
                     ui.container(Style::default().w(1).h(40).bg(t.border));
                     ui.column().px(10).gap(2).children(|ui| {
-                        ui.text("本机虚拟 IP").text_size(12).muted();
+                        ui.text(tr::local_ip()).text_size(12).muted();
                         let ip = entry.status.ipv4.as_deref();
                         ui.row().gap(4).children(|ui| {
                             if let Some(ip) = ip {
@@ -466,7 +472,7 @@ impl EasyTier {
                             if ui
                                 .button("")
                                 .icon(lucide!(COPY))
-                                .aria_label("复制 IP")
+                                .aria_label(tr::copy())
                                 .ghost()
                                 .small()
                                 .disabled(ip.is_none())
@@ -486,7 +492,7 @@ impl EasyTier {
                     match &entry.status.state {
                         engine::State::Running => {
                             if ui
-                                .button("断开连接")
+                                .button(tr::disconnect())
                                 .primary()
                                 .icon(lucide!(POWER, 0xffffff))
                                 .clicked()
@@ -495,14 +501,14 @@ impl EasyTier {
                             }
                         }
                         engine::State::Starting => {
-                            ui.button("连接中...")
+                            ui.button(tr::connecting())
                                 .primary()
                                 .icon(lucide!(POWER, 0xffffff))
                                 .disabled(true);
                         }
                         _ => {
                             if ui
-                                .button("连接网络")
+                                .button(tr::connect())
                                 .primary()
                                 .icon(lucide!(POWER, 0xffffff))
                                 .clicked()

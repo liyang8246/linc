@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" width="96" alt="Linc">
+  <img src="crates/linc-app/logo.png" width="96" alt="Linc">
 </p>
 
 <h1 align="center">Linc</h1>
