@@ -28,3 +28,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 zeno = "0.3"
+
+[profile.release]
+opt-level = "z"
+lto = true
