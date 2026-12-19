@@ -5,3 +5,5 @@ pub fn config_dir() -> PathBuf {
 }
 
 pub fn apply_frame() {}
+
+pub fn set_launch_at_login(_: bool) {}

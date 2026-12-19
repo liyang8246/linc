@@ -4,4 +4,5 @@ edition.workspace = true
 version.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+windows.workspace = true
 windows-sys.workspace = true

@@ -43,6 +43,7 @@ impl EasyTier {
     pub(super) fn preferences(&mut self, ui: &mut Ui<'_>) {
         let before = self.config.settings;
         ui.column().w_fill().h_fill().p(16).gap(16).children(|ui| {
+            #[cfg(windows)]
             group(ui, |ui| {
                 setting(ui, lucide!(ROCKET), tr::launch(), |ui| {
                     ui.switch(&mut self.config.settings.launch, "");
@@ -73,6 +74,9 @@ impl EasyTier {
         });
 
         if self.config.settings != before {
+            if self.config.settings.launch != before.launch {
+                linc_platform::set_launch_at_login(self.config.settings.launch);
+            }
             if self.config.settings.language != before.language {
                 self.config.settings.language.apply();
                 ui.set_locale(crate::i18n::locale());

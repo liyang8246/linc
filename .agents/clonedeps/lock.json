@@ -32,5 +32,12 @@
     "repoUrl": "https://github.com/DEEIX-AI/Winc.git",
     "ref": "9c1c8756a399786ebfb417944fc7311e60552296",
     "allowVersionDrift": true
+  },
+  {
+    "name": "windows",
+    "resolvedVersion": "0.62.2",
+    "repoUrl": "https://github.com/microsoft/windows-rs.git",
+    "ref": "32c3144490c016fe496a0aed769bce60987a2e9d",
+    "packagePath": "crates/libs/windows"
   }
 ]

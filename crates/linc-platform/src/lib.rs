@@ -3,4 +3,4 @@
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 mod native;
 
-pub use native::{apply_frame, config_dir};
+pub use native::{apply_frame, config_dir, set_launch_at_login};
