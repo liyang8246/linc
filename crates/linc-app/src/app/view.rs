@@ -175,11 +175,18 @@ impl EasyTier {
                 .gap(6)
                 .bg(PANEL)
                 .children(|ui| {
-                    ui.image(lucide!(MOVE_UP)).size(16, 16);
-                    ui.text(format_rate(tx)).text_size(12).muted();
-                    ui.text("·").text_size(12).muted();
-                    ui.image(lucide!(MOVE_DOWN)).size(16, 16);
-                    ui.text(format_rate(rx)).text_size(12).muted();
+                    let rate = |ui: &mut Ui<'_>, bytes| {
+                        let text = format_rate(bytes);
+                        let (value, unit) = text.split_once(' ').unwrap();
+                        ui.row().gap(3).children(|ui| {
+                            ui.text(value).text_size(13).tabular_nums(true);
+                            ui.text(unit).text_size(12).muted();
+                        });
+                    };
+                    ui.image(lucide!(ARROW_UP_DOWN)).size(16, 16);
+                    rate(ui, tx);
+                    ui.container(Style::default().w(1).h(12).bg(t.border));
+                    rate(ui, rx);
                     ui.spacer();
                     ui.text(format_args!(
                         "Linc-v{} · EasyTier-v{}",
