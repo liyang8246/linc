@@ -385,7 +385,6 @@ impl EasyTier {
     pub(super) fn devices_page(&mut self, ui: &mut Ui<'_>) {
         if self.config.networks.is_empty() {
             let border = ui.theme().border;
-            let mut open_add = false;
             ui.column().w_fill().h_fill().p(10).gap(10).children(|ui| {
                 ui.column()
                     .w_fill()
@@ -396,16 +395,21 @@ impl EasyTier {
                     .border(1, border)
                     .rounded(12)
                     .children(|ui| {
-                        ui.image(lucide!(NETWORK, 0x94a3b8, 34)).size(34, 34);
-                        ui.text("还没有网络").text_size(13).muted();
-                        if ui.button("添加网络").primary().clicked() {
-                            open_add = true;
+                        if ui
+                            .button("添加网络")
+                            .icon(lucide!(PLUS, 0xffffff))
+                            .primary()
+                            .clicked()
+                        {
+                            self.page = Page::Add;
+                        }
+                        ui.text("或").text_size(13).muted();
+                        if ui.button("从剪切板导入").outline().clicked() {
+                            self.add.import_clipboard(ui);
+                            self.page = Page::Add;
                         }
                     });
             });
-            if open_add {
-                self.page = Page::Add;
-            }
             return;
         }
 

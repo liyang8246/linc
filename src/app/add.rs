@@ -93,6 +93,23 @@ const ADVANCED: [(&str, bool, &str); 10] = [
 ];
 
 impl NetworkForm {
+    pub(super) fn import_clipboard(&mut self, ui: &mut Ui<'_>) {
+        if let Some(text) = ui.clipboard_text()
+            && let Ok(json) = BASE64_STANDARD.decode(text.trim())
+            && let Ok(shared) = serde_json::from_slice::<SharedNetwork>(&json)
+            && !shared.name.trim().is_empty()
+            && shared.name.chars().count() <= 32
+            && shared.peers.iter().any(|peer| !peer.trim().is_empty())
+        {
+            self.name = shared.name;
+            self.password = shared.secret;
+            self.peers = AddressList {
+                lines: shared.peers.join("\n"),
+                ..Default::default()
+            };
+        }
+    }
+
     pub(super) fn from_network(net: &config::Network) -> Self {
         Self {
             name: net.name.clone(),
@@ -450,19 +467,8 @@ impl EasyTier {
                             .icon(lucide!(CLIPBOARD))
                             .outline()
                             .clicked()
-                            && let Some(text) = ui.clipboard_text()
-                            && let Ok(json) = BASE64_STANDARD.decode(text.trim())
-                            && let Ok(shared) = serde_json::from_slice::<SharedNetwork>(&json)
-                            && !shared.name.trim().is_empty()
-                            && shared.name.chars().count() <= 32
-                            && shared.peers.iter().any(|peer| !peer.trim().is_empty())
                         {
-                            form.name = shared.name;
-                            form.password = shared.secret;
-                            form.peers = AddressList {
-                                lines: shared.peers.join("\n"),
-                                ..Default::default()
-                            };
+                            form.import_clipboard(ui);
                         }
                         submit = ui
                             .button(if editing { "保存" } else { "添加网络" })
