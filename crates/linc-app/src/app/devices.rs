@@ -45,10 +45,10 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
                     } else {
                         lucide!(ROCKET)
                     };
-                    ui.toggle(startup, tr::autostart())
+                    ui.toggle(startup, tr::startup())
                         .icon(rocket)
                         .icon_only()
-                        .tooltip(tr::autostart());
+                        .tooltip(tr::startup());
                 },
             );
             ui.with_theme(tools, |ui| {

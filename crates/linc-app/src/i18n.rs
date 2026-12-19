@@ -109,7 +109,7 @@ messages! {
     password_hint: "输入网络密码", "Enter network password";
     hostname: "本机名称", "Device name";
     hostname_hint: "留空则使用系统主机名", "Leave blank to use the system hostname";
-    startup: "随软件启动连接", "Connect when Linc starts";
+    startup: "随软件启动", "Connect when Linc starts";
     encryption: "数据加密", "Encrypt traffic";
     delete_network: "删除网络", "Delete network";
     cancel: "取消", "Cancel";
@@ -120,7 +120,6 @@ messages! {
     invalid_mtu: "MTU 必须为 1–65535", "MTU must be between 1 and 65535";
     invalid_network: "请检查初始节点、子网和路由格式", "Check peer URLs, subnet and route formats";
     invalid_clipboard: "剪贴板中没有有效的网络配置", "No valid network on the clipboard";
-    autostart: "开机自启", "Auto-connect";
     configure: "网络配置", "Network settings";
     share: "分享网络", "Share network";
     ipv4: "虚拟 IPv4 地址", "Virtual IPv4 address";
