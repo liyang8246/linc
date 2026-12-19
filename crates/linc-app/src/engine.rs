@@ -19,7 +19,6 @@ use uuid::Uuid;
 
 const POLL_STARTING: Duration = Duration::from_millis(500);
 const POLL_RUNNING: Duration = Duration::from_secs(1);
-const START_TIMEOUT: Duration = Duration::from_secs(20);
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum State {
@@ -99,7 +98,6 @@ impl Engine {
 
 struct Tracked {
     dev_name: String,
-    started: Instant,
     counters: Option<(u64, u64, Instant)>,
     status: Status,
 }
@@ -144,7 +142,6 @@ fn run(commands: Receiver<Command>, events: Sender<(Uuid, Status)>, waker: Waker
                         id,
                         Tracked {
                             dev_name,
-                            started: Instant::now(),
                             counters: None,
                             status: Status::default(),
                         },
@@ -250,7 +247,7 @@ impl Tracked {
                 rx_bps,
             };
         }
-        if info.error_msg.is_some() || now.duration_since(self.started) >= START_TIMEOUT {
+        if info.error_msg.is_some() {
             return Status::default();
         }
         Status {
