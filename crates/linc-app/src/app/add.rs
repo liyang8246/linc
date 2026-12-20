@@ -7,7 +7,6 @@ use base64::prelude::*;
 use config::P2p;
 use cpui::t;
 use cpui::{Color, Style, Theme, Ui};
-use easytier::common::config::NetworkConfigExt;
 
 pub(super) struct NetworkForm {
     name: String,
@@ -96,9 +95,7 @@ impl NetworkForm {
             self.password = shared.secret;
             self.peers = AddressList::from_lines(&shared.peers);
         } else {
-            ui.toast(t!("invalid-clipboard"))
-                .danger()
-                .icon(lucide!(CIRCLE_ALERT));
+            super::failure(ui, t!("invalid-clipboard"));
         }
     }
 
@@ -243,7 +240,9 @@ impl AddressList {
     }
 
     fn confirm(&mut self, subnet: bool) {
-        let draft = self.draft.take().unwrap();
+        let Some(draft) = self.draft.take() else {
+            return;
+        };
         let address = draft.host.trim();
         let (protocol, default_port) = draft.protocol;
         if !self.lines.is_empty() && !self.lines.ends_with('\n') {
@@ -558,10 +557,7 @@ impl EasyTier {
             });
             if submit {
                 let Ok(mtu @ 1..) = form.mtu.trim().parse::<u16>() else {
-                    ui.toast(t!("invalid-mtu"))
-                        .danger()
-                        .icon(lucide!(CIRCLE_ALERT));
-                    return;
+                    return super::failure(ui, t!("invalid-mtu"));
                 };
                 let net = config::Network {
                     id: if editing {
@@ -584,13 +580,9 @@ impl EasyTier {
                         routes: form.routes.values(),
                     },
                 };
-                if engine::network_config(&net, "Linc").gen_config().is_err() {
-                    ui.toast(t!("invalid-network"))
-                        .danger()
-                        .icon(lucide!(CIRCLE_ALERT));
-                    return;
+                if engine::easytier_config(&net, "Linc").is_err() {
+                    return super::failure(ui, t!("invalid-network"));
                 }
-                *form = NetworkForm::default();
                 Some(net)
             } else {
                 None
@@ -599,8 +591,15 @@ impl EasyTier {
 
         if editing {
             if let Some(net) = submitted {
-                self.config.networks[index].net = net;
-                self.config.save();
+                if self.config.networks[index].status.state != engine::State::Stopped {
+                    return super::failure(ui, t!("disconnect-first"));
+                }
+                let old = std::mem::replace(&mut self.config.networks[index].net, net);
+                if let Err(e) = self.config.save() {
+                    self.config.networks[index].net = old;
+                    return super::failure(ui, format_args!("{e:#}"));
+                }
+                self.edit = NetworkForm::default();
                 self.refresh_tray();
                 self.page = Page::Devices;
                 return;
@@ -615,13 +614,19 @@ impl EasyTier {
                 .danger()
                 .confirmed();
             if confirmed {
-                self.disconnect(index);
-                self.config.networks.remove(index);
+                if self.config.networks[index].status.state != engine::State::Stopped {
+                    return super::failure(ui, t!("disconnect-first"));
+                }
+                let removed = self.config.networks.remove(index);
+                if let Err(e) = self.config.save() {
+                    self.config.networks.insert(index, removed);
+                    return super::failure(ui, format_args!("{e:#}"));
+                }
+                self.edit = NetworkForm::default();
                 if self.selected >= self.config.networks.len() {
                     self.selected = self.config.networks.len().saturating_sub(1);
                 }
                 self.page = Page::Devices;
-                self.config.save();
                 self.refresh_tray();
                 super::success(ui, t!("network-deleted"));
             }
@@ -630,10 +635,14 @@ impl EasyTier {
                 net,
                 status: engine::Status::default(),
             });
+            if let Err(e) = self.config.save() {
+                self.config.networks.pop();
+                return super::failure(ui, format_args!("{e:#}"));
+            }
+            self.add = NetworkForm::default();
             self.selected = self.config.networks.len() - 1;
             self.reveal_tab = true;
             self.page = Page::Devices;
-            self.config.save();
             self.refresh_tray();
             super::success(ui, t!("network-added"));
         }

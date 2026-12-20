@@ -5,16 +5,27 @@ mod view;
 
 use crate::{
     config::{Config, NetworkEntry},
-    engine::{Engine, State, Status},
+    engine::{Engine, NetworkError, State, Status},
     icons::lucide,
 };
 use add::NetworkForm;
+use anyhow::{Context, Result};
 use cpui::t;
 use cpui::{App, AppControl, Bitmap, Options, Ui, Window};
 use cpui_desktop::{SingleInstance, Tray, TrayEvent, TrayItem, TrayMenu};
 
 fn success(ui: &mut Ui<'_>, text: impl std::fmt::Display) {
     ui.toast(text).success().icon(lucide!(CIRCLE_CHECK));
+}
+
+fn failure(ui: &mut Ui<'_>, text: impl std::fmt::Display) {
+    ui.toast(text).danger().icon(lucide!(CIRCLE_ALERT));
+}
+
+fn easytier_version() -> &'static str {
+    easytier::VERSION
+        .split_once('-')
+        .map_or(easytier::VERSION, |(version, _)| version)
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -35,7 +46,7 @@ enum Page {
 pub struct EasyTier {
     instance: SingleInstance,
     tray: Option<Tray>,
-    connection_errors: Vec<String>,
+    errors: Vec<String>,
     logo: Bitmap,
     add: NetworkForm,
     edit: NetworkForm,
@@ -48,12 +59,12 @@ pub struct EasyTier {
 }
 
 impl EasyTier {
-    pub fn new(config: Config, instance: SingleInstance) -> Self {
-        Self {
+    pub fn new(config: Config, instance: SingleInstance) -> Result<Self> {
+        Ok(Self {
             instance,
             tray: None,
-            connection_errors: Vec::new(),
-            logo: Bitmap::from_png(include_bytes!("../logo.png")).unwrap(),
+            errors: Vec::new(),
+            logo: Bitmap::from_png(include_bytes!("../logo.png")).context("decode Linc logo")?,
             add: NetworkForm::default(),
             edit: NetworkForm::default(),
             hostname: config.settings.hostname.clone(),
@@ -62,7 +73,7 @@ impl EasyTier {
             reveal_tab: false,
             page: Page::Devices,
             engine: None,
-        }
+        })
     }
 
     pub fn options(&self) -> Options {
@@ -75,6 +86,7 @@ impl EasyTier {
     }
 
     fn refresh_tray(&self) {
+        let Some(tray) = &self.tray else { return };
         let mut menu = TrayMenu::new()
             .item(TrayItem::new("open", t!("open-window")))
             .separator();
@@ -88,18 +100,20 @@ impl EasyTier {
         if !self.config.networks.is_empty() {
             menu = menu.separator();
         }
-        self.tray
-            .as_ref()
-            .unwrap()
-            .set_menu(&menu.item(TrayItem::new("quit", t!("quit"))));
+        tray.set_menu(&menu.item(TrayItem::new("quit", t!("quit"))));
     }
 
     fn connect(&mut self, index: usize) {
         let entry = &mut self.config.networks[index];
-        self.engine
+        if let Err(e) = self
+            .engine
             .as_ref()
-            .unwrap()
-            .start_network(&entry.net, &self.config.settings.hostname);
+            .context("EasyTier not initialized")
+            .and_then(|engine| engine.start_network(&entry.net, &self.config.settings.hostname))
+        {
+            self.errors.push(format!("{}: {e:#}", t!("engine-failed")));
+            return;
+        }
         entry.status = Status {
             state: State::Starting,
             ..Default::default()
@@ -107,30 +121,49 @@ impl EasyTier {
     }
 
     fn disconnect(&mut self, index: usize) {
-        self.engine
+        if let Err(e) = self
+            .engine
             .as_ref()
-            .unwrap()
-            .stop_network(self.config.networks[index].net.id);
+            .context("EasyTier not initialized")
+            .and_then(|engine| engine.stop_network(self.config.networks[index].net.id))
+        {
+            self.errors.push(format!("{}: {e:#}", t!("engine-failed")));
+        }
     }
 }
 
 impl App for EasyTier {
     fn update(&mut self, app: &mut AppControl<'_>) {
+        let mut open = app.reopened();
         if self.engine.is_none() {
             self.instance.wake_with(app.waker());
-            let tray = Tray::new(crate::APP_ID, &self.logo).unwrap();
-            tray.wake_with(app.waker());
-            tray.set_tooltip("Linc");
-            self.tray = Some(tray);
-            self.engine = Some(Engine::start(app.waker(), &self.config.settings));
+            match Tray::new(crate::APP_ID, &self.logo) {
+                Ok(tray) => {
+                    tray.wake_with(app.waker());
+                    tray.set_tooltip("Linc");
+                    self.tray = Some(tray);
+                }
+                Err(e) => {
+                    self.errors.push(format!("{}: {e}", t!("tray-failed")));
+                    open = app.windows().is_empty();
+                }
+            }
+            match Engine::start(app.waker(), &self.config.settings) {
+                Ok(engine) => self.engine = Some(engine),
+                Err(e) => {
+                    linc_platform::report_error(&format!("{}: {e:#}", t!("engine-failed")));
+                    return app.quit();
+                }
+            }
             for index in 0..self.config.networks.len() {
                 if self.config.networks[index].net.startup {
                     self.connect(index);
                 }
             }
             self.refresh_tray();
+        } else if self.tray.is_none() && app.windows().is_empty() {
+            return app.quit();
         }
-        let mut open = app.reopened();
         for activation in self.instance.activations() {
             if app.windows().is_empty() {
                 open = true;
@@ -138,13 +171,15 @@ impl App for EasyTier {
                 app.focus_window_with_token(Window::MAIN, activation.activation_token());
             }
         }
-        for event in self.tray.as_ref().unwrap().events() {
+        for event in self.tray.as_ref().map(Tray::events).into_iter().flatten() {
             match event {
                 TrayEvent::Menu(id) if id == "quit" => return app.quit(),
                 TrayEvent::Clicked => open = true,
                 TrayEvent::Menu(id) if id == "open" => open = true,
                 TrayEvent::Menu(id) => {
-                    let id = uuid::Uuid::parse_str(&id).unwrap();
+                    let Ok(id) = uuid::Uuid::parse_str(&id) else {
+                        continue;
+                    };
                     let Some(index) = self.config.networks.iter().position(|e| e.net.id == id)
                     else {
                         continue;
@@ -165,17 +200,30 @@ impl App for EasyTier {
             app.open_window(Window::MAIN, self.options());
         }
         let mut changed = false;
-        for (id, status) in self.engine.as_ref().unwrap().events.try_iter() {
+        let Some(engine) = &self.engine else { return };
+        loop {
+            let (id, result) = match engine.events.try_recv() {
+                Ok(event) => event,
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => return app.quit(),
+            };
             let Some(entry) = self.config.networks.iter_mut().find(|e| e.net.id == id) else {
                 continue;
             };
+            let status = result.unwrap_or_else(|error| {
+                let message = match error {
+                    NetworkError::Config(_) => t!("invalid-network").to_string(),
+                    NetworkError::Connect(e) => format!("{}: {e:#}", t!("connection-failed")),
+                    NetworkError::Poll(e) => format!("{}: {e:#}", t!("status-failed")),
+                    NetworkError::Stop(e) => format!("{}: {e:#}", t!("disconnect-failed")),
+                };
+                let message = format!("{} · {message}", entry.net.name);
+                if !self.errors.contains(&message) {
+                    self.errors.push(message);
+                }
+                Status::default()
+            });
             changed |= entry.status.state != status.state;
-            if entry.status.state == State::Starting
-                && status.state == State::Stopped
-                && app.is_window_visible(Window::MAIN)
-            {
-                self.connection_errors.push(entry.net.name.clone());
-            }
             entry.status = status;
         }
         if changed {
@@ -184,11 +232,9 @@ impl App for EasyTier {
     }
 
     fn ui(&mut self, ui: &mut Ui<'_>) {
-        for name in self.connection_errors.drain(..) {
-            ui.toast(format_args!("{name} · {}", t!("connection-failed")))
-                .danger()
-                .icon(lucide!(CIRCLE_ALERT));
-        }
         self.draw(ui);
+        for error in self.errors.drain(..) {
+            failure(ui, error);
+        }
     }
 }

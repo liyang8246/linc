@@ -11,6 +11,7 @@ version = "0.1.0"
 linc-build = { path = "crates/linc-build" }
 linc-platform = { path = "crates/linc-platform" }
 
+anyhow = "1"
 base64 = "0.22"
 cpui = { version = "0.4", features = ["png", "i18n"] }
 cpui-desktop = "0.4"
@@ -19,6 +20,7 @@ easytier-core = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c5
 embed-resource = "3.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 windows = { version = "0.101.0", features = [

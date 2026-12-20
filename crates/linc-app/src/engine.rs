@@ -1,4 +1,5 @@
 use crate::config::{Network, P2p, Settings};
+use anyhow::{Context, Result, anyhow};
 use cpui::Waker;
 use cpui::t;
 use easytier::common::config::{
@@ -62,42 +63,86 @@ pub struct Status {
 enum Command {
     Start(Network),
     Stop(Uuid),
+    Shutdown,
 }
+
+#[derive(Debug, thiserror::Error)]
+pub enum NetworkError {
+    #[error("invalid network configuration")]
+    Config(#[source] anyhow::Error),
+    #[error("connection failed")]
+    Connect(#[source] anyhow::Error),
+    #[error("failed to query network status")]
+    Poll(#[source] anyhow::Error),
+    #[error("failed to stop network")]
+    Stop(#[source] anyhow::Error),
+}
+
+type Event = (Uuid, Result<Status, NetworkError>);
 
 pub struct Engine {
     commands: Sender<Command>,
-    pub events: Receiver<(Uuid, Status)>,
+    pub events: Receiver<Event>,
+    worker: Option<thread::JoinHandle<Result<()>>>,
 }
 
 impl Engine {
-    pub fn start(waker: Waker, settings: &Settings) -> Self {
-        let dir = log_dir();
-        std::fs::create_dir_all(&dir).unwrap();
+    pub fn start(waker: Waker, settings: &Settings) -> Result<Self> {
+        let dir = log_dir()?;
+        std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
         let logging = LoggingConfig::builder()
             .file_logger(FileLoggerConfig {
                 level: Some(settings.log_level.easytier().into()),
                 count: Some(settings.log_count),
-                dir: Some(dir.into_os_string().into_string().unwrap()),
+                dir: Some(
+                    dir.to_str()
+                        .context("invalid log directory encoding")?
+                        .to_owned(),
+                ),
                 ..Default::default()
             })
             .build();
-        easytier::common::log::init(&logging, true).unwrap();
+        easytier::common::log::init(&logging, true).context("initialize EasyTier logging")?;
+        let runtime = tokio::runtime::Runtime::new().context("create Tokio runtime")?;
         let (commands, rx) = mpsc::channel();
         let (tx, events) = mpsc::channel();
-        thread::spawn(move || run(rx, tx, waker));
-        Self { commands, events }
+        let worker = thread::Builder::new()
+            .spawn(move || run(rx, tx, waker, runtime))
+            .context("start EasyTier worker")?;
+        Ok(Self {
+            commands,
+            events,
+            worker: Some(worker),
+        })
     }
 
-    pub fn start_network(&self, net: &Network, hostname: &str) {
+    pub fn start_network(&self, net: &Network, hostname: &str) -> Result<()> {
         let mut net = net.clone();
         if net.hostname.trim().is_empty() {
             net.hostname = hostname.to_owned();
         }
-        self.commands.send(Command::Start(net)).unwrap();
+        self.commands
+            .send(Command::Start(net))
+            .map_err(|_| anyhow!("EasyTier worker stopped"))
     }
 
-    pub fn stop_network(&self, id: Uuid) {
-        self.commands.send(Command::Stop(id)).unwrap();
+    pub fn stop_network(&self, id: Uuid) -> Result<()> {
+        self.commands
+            .send(Command::Stop(id))
+            .map_err(|_| anyhow!("EasyTier worker stopped"))
+    }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        let _ = self.commands.send(Command::Shutdown);
+        if let Some(worker) = self.worker.take() {
+            match worker.join() {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => linc_platform::report_error(&format!("{e:#}")),
+                Err(_) => linc_platform::report_error("EasyTier worker panicked"),
+            }
+        }
     }
 }
 
@@ -107,13 +152,14 @@ struct Tracked {
     status: Status,
 }
 
-pub fn log_dir() -> std::path::PathBuf {
-    linc_platform::config_dir().join("logs")
+pub fn log_dir() -> Result<std::path::PathBuf> {
+    Ok(linc_platform::config_dir()?.join("logs"))
 }
 
-pub fn clear_logs() {
-    for entry in std::fs::read_dir(log_dir()).unwrap() {
-        let entry = entry.unwrap();
+pub fn clear_logs() -> Result<()> {
+    let dir = log_dir()?;
+    for entry in std::fs::read_dir(&dir).with_context(|| format!("read {}", dir.display()))? {
+        let entry = entry?;
         if entry
             .file_name()
             .to_str()
@@ -122,18 +168,34 @@ pub fn clear_logs() {
                 n.parse::<usize>()
                     .is_ok_and(|i| i > 0 && i.to_string() == n)
             })
-            && entry.file_type().unwrap().is_file()
+            && entry.file_type()?.is_file()
         {
-            std::fs::remove_file(entry.path()).unwrap();
+            std::fs::remove_file(entry.path())
+                .with_context(|| format!("remove {}", entry.path().display()))?;
         }
     }
+    Ok(())
 }
 
-fn run(commands: Receiver<Command>, events: Sender<(Uuid, Status)>, waker: Waker) {
+fn run(
+    commands: Receiver<Command>,
+    events: Sender<Event>,
+    waker: Waker,
+    runtime: tokio::runtime::Runtime,
+) -> Result<()> {
     easytier::utils::init_crypto_provider();
-    let runtime = tokio::runtime::Runtime::new().unwrap();
     let manager = native_instance_manager_with_runtime(runtime.handle().clone());
     let mut tracked = BTreeMap::<Uuid, Tracked>::new();
+    let notify = |id, result| {
+        if events.send((id, result)).is_ok() {
+            waker.wake();
+        }
+    };
+    let stop = |id| {
+        runtime
+            .block_on(manager.delete_network_instances([id]))
+            .map_err(NetworkError::Stop)
+    };
     loop {
         let wait = if tracked.is_empty() {
             Duration::MAX
@@ -146,68 +208,77 @@ fn run(commands: Receiver<Command>, events: Sender<(Uuid, Status)>, waker: Waker
             POLL_RUNNING
         };
         match commands.recv_timeout(wait) {
-            Ok(command) => {
-                let id = match &command {
-                    Command::Start(net) => net.id,
-                    Command::Stop(id) => *id,
-                };
-                if tracked.remove(&id).is_some() {
-                    runtime
-                        .block_on(manager.delete_network_instances([id]))
-                        .unwrap();
-                }
-                if let Command::Start(net) = command {
-                    let dev_name =
-                        next_device_name(|name| tracked.values().any(|item| item.dev_name == name));
-                    manager
-                        .run_network_instance(
-                            easytier_config(&net, &dev_name),
-                            ConfigFileControl::STATIC_CONFIG,
-                        )
-                        .unwrap();
-                    tracked.insert(
-                        id,
-                        Tracked {
-                            dev_name,
-                            counters: None,
-                            status: Status::default(),
-                        },
-                    );
-                } else {
-                    events.send((id, Status::default())).unwrap();
-                    waker.wake();
+            Ok(Command::Start(net)) => {
+                let id = net.id;
+                let dev_name =
+                    next_device_name(|name| tracked.values().any(|item| item.dev_name == name));
+                let start = easytier_config(&net, &dev_name)
+                    .map_err(NetworkError::Config)
+                    .and_then(|config| {
+                        manager
+                            .run_network_instance(config, ConfigFileControl::STATIC_CONFIG)
+                            .map_err(NetworkError::Connect)
+                    });
+                match start {
+                    Ok(_) => {
+                        tracked.insert(
+                            id,
+                            Tracked {
+                                dev_name,
+                                counters: None,
+                                status: Status::default(),
+                            },
+                        );
+                    }
+                    Err(e) => notify(id, Err(e)),
                 }
             }
-            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Ok(Command::Stop(id)) => {
+                let result = stop(id);
+                tracked.remove(&id);
+                notify(id, result.map(|_| Status::default()));
+            }
+            Ok(Command::Shutdown) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
         tracked.retain(|&id, item| {
-            let instance = manager.instance(id).unwrap();
-            let info = runtime
-                .block_on(network_instance_running_info(instance.as_ref()))
-                .unwrap();
-            let status = item.update(info);
-            let stopped = status.state == State::Stopped;
-            if stopped {
-                runtime
-                    .block_on(manager.delete_network_instances([id]))
-                    .unwrap();
+            let result = manager
+                .instance(id)
+                .context("network instance missing")
+                .and_then(|instance| {
+                    runtime.block_on(network_instance_running_info(instance.as_ref()))
+                })
+                .map_err(NetworkError::Poll)
+                .and_then(|info| item.update(info));
+            match result {
+                Ok(status) => {
+                    if item.status != status {
+                        item.status = status.clone();
+                        notify(id, Ok(status));
+                    }
+                    true
+                }
+                Err(e) => {
+                    notify(id, Err(e));
+                    if let Err(e) = stop(id) {
+                        notify(id, Err(e));
+                    }
+                    false
+                }
             }
-            if stopped || item.status != status {
-                item.status = status.clone();
-                events.send((id, status)).unwrap();
-                waker.wake();
-            }
-            !stopped
         });
     }
     runtime
         .block_on(manager.delete_network_instances(tracked.into_keys()))
-        .unwrap();
+        .context("stop EasyTier networks")?;
+    Ok(())
 }
 
 impl Tracked {
-    fn update(&mut self, info: NetworkInstanceRunningInfo) -> Status {
+    fn update(&mut self, info: NetworkInstanceRunningInfo) -> Result<Status, NetworkError> {
+        if let Some(message) = &info.error_msg {
+            return Err(NetworkError::Connect(anyhow!("{message}")));
+        }
         let now = Instant::now();
         let (tx, rx) = traffic_totals(&info);
         let previous = self.counters.replace((tx, rx, now));
@@ -217,7 +288,11 @@ impl Tracked {
         {
             let mut peers = Vec::new();
             for pair in info.peer_route_pairs {
-                let Some(route) = &pair.route else { continue };
+                let tx_bytes = pair.get_tx_bytes();
+                let rx_bytes = pair.get_rx_bytes();
+                let protocols = pair.get_conn_protos().unwrap_or_default().join(" ");
+                let loss_percent = pair.get_loss_rate().map(|rate| (rate * 100.).round() as u8);
+                let Some(route) = pair.route else { continue };
                 if route.cost <= 0 || route.peer_id == my.peer_id {
                     continue;
                 }
@@ -228,8 +303,6 @@ impl Tracked {
                         .filter(|us| *us > 0)
                         .min()
                 });
-                let tx_bytes = pair.get_tx_bytes();
-                let rx_bytes = pair.get_rx_bytes();
                 let last = previous.and_then(|(_, _, time)| {
                     let p = self
                         .status
@@ -254,33 +327,30 @@ impl Tracked {
                     },
                     is_public: public_name.is_some(),
                     ipv4: route.ipv4_addr.map(plain_ip),
-                    protocols: pair.get_conn_protos().unwrap_or_default().join(" "),
+                    protocols,
                     tx_bytes,
                     rx_bytes,
                     tx_bps,
                     rx_bps,
-                    loss_percent: pair.get_loss_rate().map(|rate| (rate * 100.).round() as u8),
-                    route: pair.route.unwrap(),
+                    loss_percent,
+                    route,
                     latency_ms: latency_us.map(|us| us.div_ceil(1000)),
                 });
             }
             sort_peers(&mut peers);
-            return Status {
+            return Ok(Status {
                 state: State::Running,
                 ipv4: my.virtual_ipv4.map(plain_ip),
                 node: my,
                 peers,
                 tx_bps,
                 rx_bps,
-            };
+            });
         }
-        if info.error_msg.is_some() {
-            return Status::default();
-        }
-        Status {
+        Ok(Status {
             state: State::Starting,
             ..Default::default()
-        }
+        })
     }
 }
 
@@ -330,15 +400,22 @@ fn traffic_totals(info: &NetworkInstanceRunningInfo) -> (u64, u64) {
 }
 
 fn plain_ip(ip: impl std::fmt::Display) -> String {
-    ip.to_string().split('/').next().unwrap().to_string()
+    let mut ip = ip.to_string();
+    if let Some(end) = ip.find('/') {
+        ip.truncate(end);
+    }
+    ip
 }
 
-pub fn network_config(net: &Network, dev_name: &str) -> NetworkConfig {
-    let mut config = NetworkConfig::default();
-    config.instance_id = Some(net.id.to_string());
-    config.network_name = Some(net.name.trim().to_string());
-    config.network_secret = Some(net.secret.clone());
-    config.dev_name = Some(dev_name.to_owned());
+pub fn easytier_config(net: &Network, dev_name: &str) -> Result<TomlConfigLoader> {
+    anyhow::ensure!(net.advanced.mtu > 0, "invalid MTU");
+    let mut config = NetworkConfig {
+        instance_id: Some(net.id.to_string()),
+        network_name: Some(net.name.trim().to_string()),
+        network_secret: Some(net.secret.clone()),
+        dev_name: Some(dev_name.to_owned()),
+        ..Default::default()
+    };
     let hostname = net.hostname.trim();
     config.hostname = (!hostname.is_empty()).then(|| hostname.to_string());
     config.dhcp = Some(true);
@@ -369,16 +446,12 @@ pub fn network_config(net: &Network, dev_name: &str) -> NetworkConfig {
     config.proxy_cidrs = advanced.subnets.clone();
     config.enable_manual_routes = Some(!advanced.routes.is_empty());
     config.routes = advanced.routes.clone();
-    config
-}
-
-fn easytier_config(net: &Network, dev_name: &str) -> TomlConfigLoader {
-    let toml = network_config(net, dev_name).gen_config().unwrap();
+    let toml = config.gen_config()?;
     debug_assert_eq!(toml.get_flags().mtu, u32::from(net.advanced.mtu));
     if let Some(protocol) = net.protocol.easytier() {
         let mut flags = toml.get_flags();
         flags.default_protocol = protocol.to_owned();
         toml.set_flags(flags);
     }
-    toml
+    Ok(toml)
 }

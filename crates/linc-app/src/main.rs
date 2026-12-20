@@ -6,21 +6,34 @@ mod engine;
 mod i18n;
 mod icons;
 
+use anyhow::{Context, Result};
+use std::process::ExitCode;
+
 const APP_ID: &str = "io.deeix.linc";
 
-fn main() {
+fn main() -> ExitCode {
+    if let Err(error) = run() {
+        linc_platform::report_error(&format!("{error:#}"));
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+fn run() -> Result<()> {
+    i18n::Language::System.install();
     let cpui_desktop::Acquired::Held(instance) =
-        cpui_desktop::SingleInstance::acquire(APP_ID).unwrap()
+        cpui_desktop::SingleInstance::acquire(APP_ID).context("acquire Linc instance")?
     else {
-        return;
+        return Ok(());
     };
-    let config = config::Config::load();
+    let config = config::Config::load().with_context(|| cpui::t!("load-failed").to_string())?;
     config.settings.language.install();
     let silent = config.settings.silent;
-    let app = app::EasyTier::new(config, instance);
+    let app = app::EasyTier::new(config, instance)?;
     if silent {
-        cpui::run_in_background(app.options(), app).unwrap();
+        cpui::run_in_background(app.options(), app)
     } else {
-        cpui::run(app.options(), app).unwrap();
+        cpui::run(app.options(), app)
     }
+    .context("run Linc")
 }

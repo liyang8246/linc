@@ -3710,6 +3710,7 @@ dependencies = [
 name = "linc-app"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "base64 0.22.1",
  "cpui",
  "cpui-desktop",
@@ -3719,6 +3720,7 @@ dependencies = [
  "linc-platform",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "tokio",
  "uuid",
  "zeno",
@@ -3735,6 +3737,7 @@ dependencies = [
 name = "linc-platform"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "windows 0.101.0",
  "windows-sys 0.101.0",
 ]

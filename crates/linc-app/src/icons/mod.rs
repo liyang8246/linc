@@ -15,7 +15,7 @@ pub(crate) fn rasterize(path: &str, rgb: u32, size: u32) -> Bitmap {
         .render();
     let [_, r, g, b] = rgb.to_be_bytes();
     let rgba: Vec<_> = mask.into_iter().flat_map(|a| [r, g, b, a]).collect();
-    Bitmap::from_rgba(side, side, rgba).unwrap()
+    Bitmap::from_rgba(side, side, rgba).expect("one RGBA pixel per Lucide mask sample")
 }
 
 macro_rules! icon {

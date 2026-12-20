@@ -83,13 +83,15 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
 
 fn format_bytes(bytes: u64) -> String {
     let mut value = bytes as f64;
-    for unit in ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"] {
+    let mut unit = "B";
+    for next in ["KiB", "MiB", "GiB", "TiB", "PiB", "EiB"] {
         if value < 1024.0 {
-            return format!("{} {unit}", (value * 10.).round() / 10.);
+            break;
         }
         value /= 1024.;
+        unit = next;
     }
-    unreachable!()
+    format!("{} {unit}", (value * 10.).round() / 10.)
 }
 
 fn latency_ms(peer: &engine::Peer) -> Option<u64> {
@@ -478,14 +480,15 @@ impl EasyTier {
                                 .small()
                                 .disabled(ip.is_none())
                                 .clicked()
+                                && let Some(ip) = ip
                             {
-                                ui.copy_text(ip.unwrap());
+                                ui.copy_text(ip);
                                 super::success(ui, t!("ip-copied"));
                             }
                         });
                     });
                     ui.spacer();
-                    let connected = matches!(entry.status.state, engine::State::Running);
+                    let connected = entry.status.state != engine::State::Stopped;
                     match network_tools(ui, &mut entry.net.startup, connected) {
                         ToolsAction::Config => open_config = true,
                         ToolsAction::Share => share = true,
@@ -534,7 +537,11 @@ impl EasyTier {
                 secret: network.secret.clone(),
                 peers: network.peers.clone(),
             };
-            ui.copy_text(BASE64_STANDARD.encode(serde_json::to_vec(&shared).unwrap()));
+            let bytes = match serde_json::to_vec(&shared) {
+                Ok(bytes) => bytes,
+                Err(e) => return super::failure(ui, format_args!("{}: {e}", t!("share-failed"))),
+            };
+            ui.copy_text(BASE64_STANDARD.encode(bytes));
             super::success(ui, t!("share-copied"));
         }
         if connect {
@@ -545,7 +552,10 @@ impl EasyTier {
             self.disconnect(index);
         }
         if startup != self.config.networks[index].net.startup {
-            self.config.save();
+            if let Err(e) = self.config.save() {
+                self.config.networks[index].net.startup = startup;
+                return super::failure(ui, format_args!("{e:#}"));
+            }
             super::success(
                 ui,
                 if startup {

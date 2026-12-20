@@ -3,9 +3,16 @@
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 mod native;
 
-pub use native::{apply_frame, config_dir, set_launch_at_login};
+pub use native::{apply_frame, config_dir};
+#[cfg(windows)]
+pub use native::{report_error, set_launch_at_login};
 
-pub fn open(target: impl AsRef<std::ffi::OsStr>) {
+#[cfg(not(windows))]
+pub fn report_error(message: &str) {
+    eprintln!("Linc: {message}");
+}
+
+pub fn open(target: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()> {
     use std::process::Command;
     #[cfg(windows)]
     let mut cmd = Command::new("rundll32.exe");
@@ -15,5 +22,5 @@ pub fn open(target: impl AsRef<std::ffi::OsStr>) {
     let mut cmd = Command::new("xdg-open");
     #[cfg(target_os = "macos")]
     let mut cmd = Command::new("open");
-    cmd.arg(target).spawn().unwrap();
+    cmd.arg(target).spawn().map(|_| ())
 }

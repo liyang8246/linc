@@ -1,7 +1,11 @@
+use anyhow::{Context, Result, ensure};
 use cpui::t;
 use linc_platform::config_dir;
 use serde::{Deserialize, Serialize};
-use std::fs;
+use std::{
+    fs,
+    io::{ErrorKind, Write},
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -167,19 +171,50 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn load() -> Self {
-        let path = config_dir().join("config.json");
-        if !path.try_exists().unwrap() {
-            return Self::default();
-        }
-        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    pub fn load() -> Result<Self> {
+        let path = config_dir()?.join("config.json");
+        let bytes = match fs::read(&path) {
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Self::default()),
+            result => result.with_context(|| format!("read {}", path.display()))?,
+        };
+        let config: Self =
+            serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
+        let mut ids = std::collections::HashSet::new();
+        ensure!(
+            config.networks.iter().all(|entry| ids.insert(entry.net.id)),
+            "duplicate network ID in {}",
+            path.display()
+        );
+        Ok(config)
     }
 
-    pub fn save(&self) {
-        let dir = config_dir();
-        fs::create_dir_all(&dir).unwrap();
-        let tmp = dir.join("config.json.tmp");
-        fs::write(&tmp, serde_json::to_vec_pretty(self).unwrap()).unwrap();
-        fs::rename(tmp, dir.join("config.json")).unwrap();
+    pub fn save(&self) -> Result<()> {
+        self.write_config()
+            .with_context(|| t!("save-failed").to_string())
+    }
+
+    fn write_config(&self) -> Result<()> {
+        let dir = config_dir()?;
+        fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
+        let path = dir.join("config.json");
+        let tmp = dir.join(format!("config.{}.tmp", uuid::Uuid::new_v4()));
+        let bytes = serde_json::to_vec_pretty(self)?;
+        let mut options = fs::File::options();
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let mut file = options
+            .create_new(true)
+            .write(true)
+            .open(&tmp)
+            .with_context(|| format!("open {}", tmp.display()))?;
+        let result = file.write_all(&bytes).and_then(|_| file.sync_all());
+        drop(file);
+        if let Err(e) = result.and_then(|_| fs::rename(&tmp, &path)) {
+            if let Err(cleanup) = fs::remove_file(&tmp) {
+                return Err(e).context(format!("remove {}: {cleanup}", tmp.display()));
+            }
+            return Err(e).context(path.display().to_string());
+        }
+        Ok(())
     }
 }

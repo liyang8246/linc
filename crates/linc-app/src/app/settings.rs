@@ -1,6 +1,7 @@
 use super::EasyTier;
 use crate::i18n::Language;
 use crate::{config, engine, icons::lucide};
+use anyhow::{Context, Result};
 use cpui::t;
 use cpui::{Bitmap, Style, Ui};
 
@@ -55,9 +56,29 @@ fn version(ui: &mut Ui<'_>, label: impl std::fmt::Display, version: &str, hash: 
             .tooltip(url)
             .clicked()
         {
-            linc_platform::open(url);
+            open(ui, url);
         }
     });
+}
+
+fn open(ui: &mut Ui<'_>, target: impl AsRef<std::ffi::OsStr>) {
+    if let Err(e) = linc_platform::open(target) {
+        super::failure(ui, format_args!("{}: {e}", t!("open-failed")));
+    }
+}
+
+fn apply_changes(applied: &mut config::Settings, new: &config::Settings) -> Result<()> {
+    if new.log_level != applied.log_level {
+        easytier::common::log::set_file_level(new.log_level.easytier())
+            .with_context(|| t!("log-level").to_string())?;
+        applied.log_level = new.log_level;
+    }
+    #[cfg(windows)]
+    if new.launch != applied.launch {
+        linc_platform::set_launch_at_login(new.launch).with_context(|| t!("launch").to_string())?;
+        applied.launch = new.launch;
+    }
+    Ok(())
 }
 
 impl EasyTier {
@@ -126,7 +147,12 @@ impl EasyTier {
                     divider(ui);
                     setting(ui, lucide!(FOLDER), t!("log-dir"), |ui| {
                         if ui.button(t!("open-folder")).outline().clicked() {
-                            linc_platform::open(engine::log_dir());
+                            match engine::log_dir() {
+                                Ok(path) => open(ui, path),
+                                Err(e) => {
+                                    super::failure(ui, format_args!("{}: {e:#}", t!("open-failed")))
+                                }
+                            }
                         }
                     });
                     divider(ui);
@@ -149,7 +175,7 @@ impl EasyTier {
                     version(
                         ui,
                         t!("easytier-version"),
-                        easytier::VERSION.split('-').next().unwrap(),
+                        super::easytier_version(),
                         env!("EASYTIER_HASH"),
                         "https://github.com/EasyTier/EasyTier",
                     );
@@ -168,7 +194,7 @@ impl EasyTier {
                             .text_size(13)
                             .clicked_key();
                         if let Some(url) = clicked {
-                            linc_platform::open(url);
+                            open(ui, url);
                         }
                     });
                 });
@@ -182,22 +208,28 @@ impl EasyTier {
             .danger()
             .confirmed()
         {
-            engine::clear_logs();
-            super::success(ui, t!("cleared"));
+            match engine::clear_logs() {
+                Ok(()) => super::success(ui, t!("cleared")),
+                Err(e) => super::failure(ui, format_args!("{}: {e:#}", t!("clear-failed"))),
+            }
         }
         if self.config.settings != before {
-            if self.config.settings.launch != before.launch {
-                linc_platform::set_launch_at_login(self.config.settings.launch);
+            let mut applied = before.clone();
+            if let Err(e) =
+                apply_changes(&mut applied, &self.config.settings).and_then(|_| self.config.save())
+            {
+                super::failure(ui, format_args!("{e:#}"));
+                if let Err(e) = apply_changes(&mut applied, &before) {
+                    super::failure(ui, format_args!("{}: {e:#}", t!("rollback-failed")));
+                }
+                self.hostname = before.hostname.clone();
+                self.config.settings = before;
+                return;
             }
             if self.config.settings.language != before.language {
                 self.config.settings.language.apply(ui);
                 self.refresh_tray();
             }
-            if self.config.settings.log_level != before.log_level {
-                easytier::common::log::set_file_level(self.config.settings.log_level.easytier())
-                    .unwrap();
-            }
-            self.config.save();
         }
     }
 }

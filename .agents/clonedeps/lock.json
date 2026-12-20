@@ -1,5 +1,11 @@
 [
   {
+    "name": "anyhow",
+    "resolvedVersion": "1.0.105",
+    "repoUrl": "https://github.com/dtolnay/anyhow.git",
+    "ref": "c89c9b82b155f701a20eb4a9d3609ad09df5a62f"
+  },
+  {
     "name": "base64",
     "resolvedVersion": "0.22.1",
     "repoUrl": "https://github.com/marshallpierce/rust-base64.git",
@@ -32,6 +38,12 @@
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
     "ref": "e8edd7a956eecd9c3a9337678973c05d7eb5bd41",
     "packagePath": "crates/cpui-desktop"
+  },
+  {
+    "name": "thiserror",
+    "resolvedVersion": "2.0.21",
+    "repoUrl": "https://github.com/dtolnay/thiserror.git",
+    "ref": "b1827ee06f81a7d7f954e676771e19a97f9f8e3b"
   },
   {
     "name": "winc",

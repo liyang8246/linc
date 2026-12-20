@@ -1,21 +1,42 @@
+use anyhow::{Context, Result};
 use std::path::PathBuf;
 
-pub fn config_dir() -> PathBuf {
-    PathBuf::from(std::env::var_os("APPDATA").unwrap()).join("Linc")
+pub fn config_dir() -> Result<PathBuf> {
+    let dir = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .context("APPDATA must be an absolute path")?;
+    Ok(dir.join("Linc"))
 }
 
-pub fn set_launch_at_login(enabled: bool) {
-    use windows::Win32::System::Com::*;
-
+pub fn report_error(message: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_OK, MessageBoxW};
+    let text: Vec<_> = message.encode_utf16().chain([0]).collect();
     unsafe {
-        CoInitializeEx(None, COINIT_APARTMENTTHREADED).unwrap();
-        let result = update_login_task(enabled);
-        CoUninitialize();
-        result.unwrap();
+        if MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            windows_sys::w!("Linc"),
+            MB_OK,
+        ) == 0
+        {
+            eprintln!("Linc: {message}");
+        }
     }
 }
 
-fn update_login_task(enabled: bool) -> windows::core::Result<()> {
+pub fn set_launch_at_login(enabled: bool) -> Result<()> {
+    use windows::Win32::System::Com::*;
+
+    unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        let result = update_login_task(enabled);
+        CoUninitialize();
+        result
+    }
+}
+
+fn update_login_task(enabled: bool) -> Result<()> {
     use windows::{
         Win32::{
             Foundation::{ERROR_FILE_NOT_FOUND, VARIANT_FALSE},
@@ -29,13 +50,13 @@ fn update_login_task(enabled: bool) -> windows::core::Result<()> {
         let empty = VARIANT::default();
         service.Connect(&empty, &empty, &empty, &empty)?;
         let root = service.GetFolder(&BSTR::from("\\"))?;
-        let domain = String::try_from(service.ConnectedDomain()?).unwrap();
-        let user = String::try_from(service.ConnectedUser()?).unwrap();
+        let domain = String::try_from(service.ConnectedDomain()?)?;
+        let user = String::try_from(service.ConnectedUser()?)?;
         let name = BSTR::from(format!("Linc - {domain} - {user}"));
         if !enabled {
             return match root.DeleteTask(&name, 0) {
                 Err(e) if e.code() == ERROR_FILE_NOT_FOUND.to_hresult() => Ok(()),
-                result => result,
+                result => Ok(result?),
             };
         }
 
@@ -52,9 +73,14 @@ fn update_login_task(enabled: bool) -> windows::core::Result<()> {
         settings.SetStopIfGoingOnBatteries(VARIANT_FALSE)?;
         settings.SetExecutionTimeLimit(&BSTR::from("PT0S"))?;
         let action: IExecAction = task.Actions()?.Create(TASK_ACTION_EXEC)?.cast()?;
-        let exe = std::env::current_exe().unwrap();
-        action.SetPath(&BSTR::from(exe.to_str().unwrap()))?;
-        action.SetWorkingDirectory(&BSTR::from(exe.parent().unwrap().to_str().unwrap()))?;
+        let exe = std::env::current_exe()?;
+        let dir = exe.parent().context("missing executable directory")?;
+        action.SetPath(&BSTR::from(
+            exe.to_str().context("invalid executable path")?,
+        ))?;
+        action.SetWorkingDirectory(&BSTR::from(
+            dir.to_str().context("invalid executable directory")?,
+        ))?;
         root.RegisterTaskDefinition(
             &name,
             &task,

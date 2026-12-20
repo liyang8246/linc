@@ -20,6 +20,11 @@ pub(super) fn light_theme() -> Theme {
 }
 
 pub(super) fn format_rate(bytes: u64) -> String {
+    let (value, unit) = rate_parts(bytes);
+    format!("{value} {unit}")
+}
+
+fn rate_parts(bytes: u64) -> (String, &'static str) {
     const UNITS: [&str; 3] = ["B/s", "KB/s", "MB/s"];
     let mut value = bytes as f64;
     let mut unit = 0;
@@ -28,9 +33,9 @@ pub(super) fn format_rate(bytes: u64) -> String {
         unit += 1;
     }
     if unit == 0 {
-        format!("{bytes} B/s")
+        (bytes.to_string(), UNITS[0])
     } else {
-        format!("{value:.2} {}", UNITS[unit])
+        (format!("{value:.2}"), UNITS[unit])
     }
 }
 
@@ -144,12 +149,17 @@ impl EasyTier {
                         muted: Color::hex(0xfecaca),
                         ..bar
                     };
+                    let label = if self.tray.is_some() {
+                        t!("close")
+                    } else {
+                        t!("quit")
+                    };
                     if ui.with_theme(close, |ui| {
-                        ui.button(t!("close"))
+                        ui.button(&label)
                             .icon(lucide!(X, 0x000000))
                             .icon_only()
                             .ghost()
-                            .tooltip(t!("close"))
+                            .tooltip(&label)
                             .clicked()
                     }) {
                         ui.close_window();
@@ -189,8 +199,7 @@ impl EasyTier {
                 .bg(PANEL)
                 .children(|ui| {
                     let rate = |ui: &mut Ui<'_>, bytes| {
-                        let text = format_rate(bytes);
-                        let (value, unit) = text.split_once(' ').unwrap();
+                        let (value, unit) = rate_parts(bytes);
                         ui.row().gap(3).children(|ui| {
                             ui.text(value).text_size(13).tabular_nums(true);
                             ui.text(unit).text_size(12).muted();
@@ -204,7 +213,7 @@ impl EasyTier {
                     ui.text(format_args!(
                         "Linc-v{} · EasyTier-v{}",
                         env!("CARGO_PKG_VERSION"),
-                        easytier::VERSION.split('-').next().unwrap()
+                        super::easytier_version()
                     ))
                     .text_size(12)
                     .muted();
