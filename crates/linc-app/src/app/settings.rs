@@ -153,6 +153,24 @@ impl EasyTier {
                         env!("EASYTIER_HASH"),
                         "https://github.com/EasyTier/EasyTier",
                     );
+                    divider(ui);
+                    setting(ui, lucide!(HEART), t!("thanks"), |ui| {
+                        let clicked = ui
+                            .rich_text(|text| {
+                                text.link("easytier", "https://easytier.cn/").underline();
+                                text.text(" · ");
+                                text.link("cpui", "https://cpui.io/").underline();
+                                text.text(" · ");
+                                text.link("wintun", "https://www.wintun.net/").underline();
+                                text.text(" · ");
+                                text.link("lucide", "https://lucide.dev/").underline();
+                            })
+                            .text_size(13)
+                            .clicked_key();
+                        if let Some(url) = clicked {
+                            linc_platform::open(url);
+                        }
+                    });
                 });
             });
         });

@@ -19,6 +19,7 @@ cleared = Archived logs cleared
 about = About
 linc-version = Linc version
 easytier-version = EasyTier version
+thanks = Thanks to
 log-level = Log level
 settings = Settings
 minimize = Minimize

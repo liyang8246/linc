@@ -19,6 +19,7 @@ cleared = 历史日志已清理
 about = 关于
 linc-version = Linc 版本
 easytier-version = EasyTier 版本
+thanks = 感谢
 log-level = 日志级别
 settings = 设置
 minimize = 最小化
