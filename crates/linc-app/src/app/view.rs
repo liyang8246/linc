@@ -50,6 +50,10 @@ impl EasyTier {
                 .bg(PANEL)
                 .drag_window()
                 .children(|ui| {
+                    let bar = Theme {
+                        muted: Color::hex(0xdce3ed),
+                        ..t
+                    };
                     ui.row().pr(6).children(|ui| {
                         ui.image(&self.logo).size(26, 26).alt("EasyTier");
                     });
@@ -68,7 +72,7 @@ impl EasyTier {
                             control_height: 24.,
                             spacing: 3.,
                             font_size: 13.,
-                            ..t
+                            ..bar
                         };
                         if ui.with_theme(tab_theme, |ui| {
                             let button = ui
@@ -86,7 +90,7 @@ impl EasyTier {
                     let action_theme = Theme {
                         secondary: Color::hex(0xe6efff),
                         control_height: 28.,
-                        ..t
+                        ..bar
                     };
                     if ui.with_theme(action_theme, |ui| {
                         let add = ui
@@ -102,11 +106,13 @@ impl EasyTier {
                         action = Some(Action::Page(Page::Add));
                     }
                     ui.spacer();
-                    ui.button(tr::logs())
-                        .icon(lucide!(SCROLL_TEXT, 0x475569))
-                        .icon_only()
-                        .ghost()
-                        .tooltip(tr::logs());
+                    ui.with_theme(bar, |ui| {
+                        ui.button(tr::logs())
+                            .icon(lucide!(SCROLL_TEXT, 0x475569))
+                            .icon_only()
+                            .ghost()
+                            .tooltip(tr::logs());
+                    });
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui
@@ -121,24 +127,28 @@ impl EasyTier {
                     }) {
                         action = Some(Action::Page(Page::Settings));
                     }
-                    if ui
-                        .button(tr::minimize())
-                        .icon(lucide!(MINUS, 0x000000))
-                        .icon_only()
-                        .ghost()
-                        .tooltip(tr::minimize())
-                        .clicked()
-                    {
+                    if ui.with_theme(bar, |ui| {
+                        ui.button(tr::minimize())
+                            .icon(lucide!(MINUS, 0x000000))
+                            .icon_only()
+                            .ghost()
+                            .tooltip(tr::minimize())
+                            .clicked()
+                    }) {
                         ui.minimize_window();
                     }
-                    if ui
-                        .button(tr::close())
-                        .icon(lucide!(X, 0x000000))
-                        .icon_only()
-                        .ghost()
-                        .tooltip(tr::close())
-                        .clicked()
-                    {
+                    let close = Theme {
+                        muted: Color::hex(0xfecaca),
+                        ..bar
+                    };
+                    if ui.with_theme(close, |ui| {
+                        ui.button(tr::close())
+                            .icon(lucide!(X, 0x000000))
+                            .icon_only()
+                            .ghost()
+                            .tooltip(tr::close())
+                            .clicked()
+                    }) {
                         ui.close_window();
                     }
                 });
