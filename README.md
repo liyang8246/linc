@@ -6,7 +6,19 @@
 
 <p align="center">A lightweight, native desktop client for EasyTier.</p>
 
-<p align="center">Linc is pronounced /lɪŋk/, like <em>link</em>.</p>
+## Overview
+
+Linc is pronounced /lɪŋk/, like <em>link</em>.
+
+- Create or join EasyTier networks and reconnect automatically on startup.
+- Share network configurations and import them from the clipboard.
+- Check each device’s virtual IP, latency, packet loss, and connection type (direct or relayed).
+
+## Screenshots
+
+| Network | Add network | Settings |
+| --- | --- | --- |
+| ![Network](docs/screenshots/network.png) | ![Add network](docs/screenshots/add-network.png) | ![Settings](docs/screenshots/settings.png) |
 
 ## Acknowledgement
 

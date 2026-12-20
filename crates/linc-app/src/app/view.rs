@@ -60,6 +60,11 @@ impl EasyTier {
                         muted: Color::hex(0xdce3ed),
                         ..t
                     };
+                    let action_theme = Theme {
+                        secondary: Color::hex(0xe6efff),
+                        control_height: 28.,
+                        ..bar
+                    };
                     ui.row().pr(6).children(|ui| {
                         ui.image(&self.logo).size(26, 26).alt("EasyTier");
                     });
@@ -103,25 +108,20 @@ impl EasyTier {
                                     action = Some(Action::Select(index));
                                 }
                             }
+                            if ui.with_theme(action_theme, |ui| {
+                                let add = ui
+                                    .button(t!("add-network"))
+                                    .icon_only()
+                                    .tooltip(t!("add-network"));
+                                if self.page == Page::Add {
+                                    add.icon(lucide!(PLUS, 0x2563eb)).clicked()
+                                } else {
+                                    add.icon(lucide!(PLUS, 0x475569)).ghost().clicked()
+                                }
+                            }) {
+                                action = Some(Action::Page(Page::Add));
+                            }
                         });
-                    let action_theme = Theme {
-                        secondary: Color::hex(0xe6efff),
-                        control_height: 28.,
-                        ..bar
-                    };
-                    if ui.with_theme(action_theme, |ui| {
-                        let add = ui
-                            .button(t!("add-network"))
-                            .icon_only()
-                            .tooltip(t!("add-network"));
-                        if self.page == Page::Add {
-                            add.icon(lucide!(PLUS, 0x2563eb)).clicked()
-                        } else {
-                            add.icon(lucide!(PLUS, 0x475569)).ghost().clicked()
-                        }
-                    }) {
-                        action = Some(Action::Page(Page::Add));
-                    }
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui
