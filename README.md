@@ -14,6 +14,8 @@ Linc is pronounced /lɪŋk/, like <em>link</em>.
 - System tray support.
 - Tiny binary size and low RAM usage.
 
+Windows only for now; macOS and Linux are coming soon.
+
 ## Screenshots
 
 | Network | Settings |
