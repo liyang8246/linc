@@ -6,6 +6,8 @@ default-members = ["crates/linc-app"]
 [workspace.package]
 edition = "2024"
 version = "0.1.0"
+authors = ["liyang8246"]
+license = "LGPL-3.0-only"
 
 [workspace.dependencies]
 linc-build = { path = "crates/linc-build" }

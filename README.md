@@ -31,4 +31,4 @@ Linc is built with or inspired by the following projects:
 
 ## License
 
-[LGPL-3.0 license](https://www.gnu.org/licenses/lgpl-3.0.html)
+[LGPL-3.0 license](./LICENSE)
