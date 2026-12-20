@@ -6,7 +6,7 @@ use crate::{config, engine, icons::lucide};
 use base64::prelude::*;
 use config::P2p;
 use cpui::t;
-use cpui::{Style, Ui};
+use cpui::{Color, Style, Theme, Ui};
 use easytier::common::config::NetworkConfigExt;
 
 pub(super) struct NetworkForm {
@@ -515,11 +515,16 @@ impl EasyTier {
                     });
                     ui.row().w_fill().h(34).gap(8).children(|ui| {
                         if editing {
-                            ask_delete = ui
-                                .button(t!("delete-network"))
-                                .icon(lucide!(TRASH, 0xffffff))
-                                .danger()
-                                .clicked();
+                            let soft_red = Theme {
+                                secondary: Color::hex(0xfee2e2),
+                                secondary_foreground: Color::hex(0xb91c1c),
+                                ..ui.theme()
+                            };
+                            ask_delete = ui.with_theme(soft_red, |ui| {
+                                ui.button(t!("delete-network"))
+                                    .icon(lucide!(TRASH, 0xb91c1c))
+                                    .clicked()
+                            });
                         }
                         ui.spacer();
                         if editing {
