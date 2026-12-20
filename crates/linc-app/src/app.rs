@@ -42,6 +42,7 @@ pub struct EasyTier {
     config: Config,
     hostname: String,
     selected: usize,
+    reveal_tab: bool,
     page: Page,
     engine: Option<Engine>,
 }
@@ -58,6 +59,7 @@ impl EasyTier {
             hostname: config.settings.hostname.clone(),
             config,
             selected: 0,
+            reveal_tab: false,
             page: Page::Devices,
             engine: None,
         }

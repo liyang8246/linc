@@ -57,36 +57,47 @@ impl EasyTier {
                     ui.row().pr(6).children(|ui| {
                         ui.image(&self.logo).size(26, 26).alt("EasyTier");
                     });
-                    for (index, entry) in self.config.networks.iter().enumerate() {
-                        let dot = match &entry.status.state {
-                            engine::State::Running => lucide!(DOT, 0x10b981),
-                            engine::State::Starting => lucide!(DOT, 0xf59e0b),
-                            engine::State::Stopped => lucide!(DOT, 0x94a3b8),
-                        };
-                        let active = self.selected == index
-                            && matches!(self.page, Page::Devices | Page::Network);
-                        let tab_theme = Theme {
-                            secondary: Color::hex(0xdbeafe),
-                            secondary_foreground: t.accent,
-                            foreground: Color::hex(0x475569),
-                            control_height: 24.,
-                            spacing: 3.,
-                            font_size: 13.,
-                            ..bar
-                        };
-                        if ui.with_theme(tab_theme, |ui| {
-                            let button = ui
-                                .button(format_args!("{}\u{2004}", entry.net.name))
-                                .icon(dot);
-                            if active {
-                                button.clicked()
-                            } else {
-                                button.ghost().clicked()
+                    ui.scroll()
+                        .flex_row()
+                        .w_fill()
+                        .min_w(0)
+                        .h_fill()
+                        .items_center()
+                        .gap(4)
+                        .children(|ui| {
+                            for (index, entry) in self.config.networks.iter().enumerate() {
+                                let dot = match &entry.status.state {
+                                    engine::State::Running => lucide!(DOT, 0x10b981),
+                                    engine::State::Starting => lucide!(DOT, 0xf59e0b),
+                                    engine::State::Stopped => lucide!(DOT, 0x94a3b8),
+                                };
+                                let active = self.selected == index
+                                    && matches!(self.page, Page::Devices | Page::Network);
+                                let tab_theme = Theme {
+                                    secondary: Color::hex(0xdbeafe),
+                                    secondary_foreground: t.accent,
+                                    foreground: Color::hex(0x475569),
+                                    control_height: 24.,
+                                    spacing: 3.,
+                                    font_size: 13.,
+                                    ..bar
+                                };
+                                if ui.with_theme(tab_theme, |ui| {
+                                    let button = ui
+                                        .button(format_args!("{}\u{2004}", entry.net.name))
+                                        .icon(dot);
+                                    let tab =
+                                        if active { button } else { button.ghost() }.response();
+                                    if tab.clicked() || (active && self.reveal_tab) {
+                                        ui.scroll_into_view(&tab);
+                                        self.reveal_tab = false;
+                                    }
+                                    tab.clicked()
+                                }) {
+                                    action = Some(Action::Select(index));
+                                }
                             }
-                        }) {
-                            action = Some(Action::Select(index));
-                        }
-                    }
+                        });
                     let action_theme = Theme {
                         secondary: Color::hex(0xe6efff),
                         control_height: 28.,
@@ -105,7 +116,6 @@ impl EasyTier {
                     }) {
                         action = Some(Action::Page(Page::Add));
                     }
-                    ui.spacer();
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui

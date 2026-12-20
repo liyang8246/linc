@@ -95,7 +95,6 @@ impl NetworkForm {
             self.name = shared.name;
             self.password = shared.secret;
             self.peers = AddressList::from_lines(&shared.peers);
-            super::success(ui, t!("imported"));
         } else {
             ui.toast(t!("invalid-clipboard"))
                 .danger()
@@ -632,6 +631,7 @@ impl EasyTier {
                 status: engine::Status::default(),
             });
             self.selected = self.config.networks.len() - 1;
+            self.reveal_tab = true;
             self.page = Page::Devices;
             self.config.save();
             self.refresh_tray();

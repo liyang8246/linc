@@ -26,7 +26,6 @@ minimize = Minimize
 close = Close to tray
 open-window = Open Linc
 quit = Quit
-imported = Configuration imported from clipboard
 network-added = Network added
 network-deleted = Network deleted
 ip-copied = IP address copied

@@ -26,7 +26,6 @@ minimize = 最小化
 close = 关闭到托盘
 open-window = 打开主窗口
 quit = 退出
-imported = 已从剪贴板导入配置
 network-added = 已添加网络
 network-deleted = 已删除网络
 ip-copied = 已复制 IP 地址
