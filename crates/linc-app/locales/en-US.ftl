@@ -141,4 +141,4 @@ loss = Loss
 devices = Devices
 peer = Peer
 
-delete-message = Delete this network? This cannot be undone.
+delete-message = This cannot be undone.

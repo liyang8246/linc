@@ -141,4 +141,4 @@ loss = 丢包
 devices = 设备
 peer = 节点
 
-delete-message = 删除此网络？此操作无法撤销。
+delete-message = 此操作无法撤销
