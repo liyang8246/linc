@@ -26,6 +26,7 @@ Linc is built with or inspired by the following projects:
 
 - [EasyTier/EasyTier](https://github.com/EasyTier/EasyTier): A peer-to-peer mesh VPN.
 - [DEEIX-AI/cpui](https://github.com/DEEIX-AI/cpui): A native Rust UI framework with CPU rendering.
+- [wintun](https://www.wintun.net/): A virtual network adapter driver for Windows.
 - [lucide-icons/lucide](https://github.com/lucide-icons/lucide): The icons used in Linc.
 
 ## License
