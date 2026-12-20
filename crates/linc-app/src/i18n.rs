@@ -62,8 +62,6 @@ messages! {
     clear_logs: "清理日志", "Clear logs";
     clear_confirm: "删除所有历史日志？当前日志将保留。", "Delete all archived logs? The current log will be kept.";
     cleared: "历史日志已清理", "Archived logs cleared";
-    restart: "日志数量已保存，重启 Linc 后生效", "Log count saved. Restart Linc to apply.";
-    reconnect: "本机名称已保存，下次连接时生效", "Device name saved. Applies on next connection.";
     about: "关于", "About";
     linc_version: "Linc 版本", "Linc version";
     easytier_version: "EasyTier 版本", "EasyTier version";
@@ -73,16 +71,13 @@ messages! {
     close: "关闭到托盘", "Close to tray";
     open_window: "打开主窗口", "Open Linc";
     quit: "退出", "Quit";
-    settings_saved: "设置已保存", "Settings saved";
     imported: "已从剪贴板导入配置", "Configuration imported from clipboard";
     network_added: "已添加网络", "Network added";
-    network_saved: "网络配置已保存", "Network settings saved";
     network_deleted: "已删除网络", "Network deleted";
     ip_copied: "已复制 IP 地址", "IP address copied";
     share_copied: "已复制网络配置，仅分享给可信的人", "Network configuration copied. Share only with people you trust.";
     startup_on: "已开启启动时自动连接", "Auto-connect enabled";
     startup_off: "已关闭启动时自动连接", "Auto-connect disabled";
-    disconnected: "已断开", "Disconnected";
     connection_failed: "连接失败，请检查网络配置", "Connection failed. Check network settings.";
     add_network: "添加网络", "Add network";
     advanced: "高级设置", "Advanced settings";

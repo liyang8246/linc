@@ -176,14 +176,6 @@ impl EasyTier {
                     .unwrap();
             }
             self.config.save();
-            let message = if self.config.settings.log_count != before.log_count {
-                tr::restart()
-            } else if self.config.settings.hostname != before.hostname {
-                tr::reconnect()
-            } else {
-                tr::settings_saved()
-            };
-            super::success(ui, message);
         }
     }
 }

@@ -602,7 +602,6 @@ impl EasyTier {
                 self.config.networks[index].net = net;
                 self.config.save();
                 self.refresh_tray();
-                super::success(ui, tr::network_saved());
                 self.page = Page::Devices;
                 return;
             }

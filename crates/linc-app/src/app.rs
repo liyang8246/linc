@@ -35,7 +35,7 @@ enum Page {
 pub struct EasyTier {
     instance: SingleInstance,
     tray: Option<Tray>,
-    notices: Vec<(String, bool)>,
+    connection_errors: Vec<String>,
     logo: Bitmap,
     add: NetworkForm,
     edit: NetworkForm,
@@ -52,7 +52,7 @@ impl EasyTier {
         Self {
             instance,
             tray: None,
-            notices: Vec::new(),
+            connection_errors: Vec::new(),
             logo: Bitmap::from_png(include_bytes!("../logo.png")).unwrap(),
             add: NetworkForm::default(),
             edit: NetworkForm::default(),
@@ -169,19 +169,12 @@ impl App for EasyTier {
             let Some(entry) = self.config.networks.iter_mut().find(|e| e.net.id == id) else {
                 continue;
             };
-            let state_changed = entry.status.state != status.state;
-            changed |= state_changed;
-            if state_changed && app.is_window_visible(Window::MAIN) {
-                let notice = match (&entry.status.state, &status.state) {
-                    (_, State::Running) => Some((tr::connected(), false)),
-                    (State::Starting, State::Stopped) => Some((tr::connection_failed(), true)),
-                    (State::Running, State::Stopped) => Some((tr::disconnected(), false)),
-                    _ => None,
-                };
-                if let Some((message, error)) = notice {
-                    self.notices
-                        .push((format!("{} · {message}", entry.net.name), error));
-                }
+            changed |= entry.status.state != status.state;
+            if entry.status.state == State::Starting
+                && status.state == State::Stopped
+                && app.is_window_visible(Window::MAIN)
+            {
+                self.connection_errors.push(entry.net.name.clone());
             }
             entry.status = status;
         }
@@ -191,12 +184,10 @@ impl App for EasyTier {
     }
 
     fn ui(&mut self, ui: &mut Ui<'_>) {
-        for (message, error) in self.notices.drain(..) {
-            if error {
-                ui.toast(message).danger().icon(lucide!(CIRCLE_ALERT));
-            } else {
-                success(ui, message);
-            }
+        for name in self.connection_errors.drain(..) {
+            ui.toast(format_args!("{name} · {}", tr::connection_failed()))
+                .danger()
+                .icon(lucide!(CIRCLE_ALERT));
         }
         self.draw(ui);
     }
