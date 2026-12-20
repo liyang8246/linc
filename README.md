@@ -16,9 +16,9 @@ Linc is pronounced /lɪŋk/, like <em>link</em>.
 
 ## Screenshots
 
-| Network | Add network | Settings |
-| --- | --- | --- |
-| ![Network](docs/screenshots/network.png) | ![Add network](docs/screenshots/add-network.png) | ![Settings](docs/screenshots/settings.png) |
+| Network | Settings |
+| --- | --- |
+| ![Network](docs/screenshots/network.png) | ![Settings](docs/screenshots/settings.png) |
 
 ## Acknowledgement
 
