@@ -12,7 +12,7 @@ Linc is pronounced /lɪŋk/, like <em>link</em>.
 
 - A beautiful native-rendered interface.
 - System tray support.
-- Tiny footprint and low RAM usage.
+- Tiny binary size and low RAM usage.
 
 ## Screenshots
 
