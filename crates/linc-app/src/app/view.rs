@@ -1,6 +1,6 @@
 use super::{EasyTier, Page};
-use crate::i18n as tr;
 use crate::{engine, icons::lucide};
+use cpui::t;
 use cpui::{Color, Style, Theme, Ui};
 
 pub(super) const PANEL: Color = Color::hex(0xf4f6f9);
@@ -94,9 +94,9 @@ impl EasyTier {
                     };
                     if ui.with_theme(action_theme, |ui| {
                         let add = ui
-                            .button(tr::add_network())
+                            .button(t!("add-network"))
                             .icon_only()
-                            .tooltip(tr::add_network());
+                            .tooltip(t!("add-network"));
                         if self.page == Page::Add {
                             add.icon(lucide!(PLUS, 0x2563eb)).clicked()
                         } else {
@@ -109,9 +109,9 @@ impl EasyTier {
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui
-                            .button(tr::settings())
+                            .button(t!("settings"))
                             .icon_only()
-                            .tooltip(tr::settings());
+                            .tooltip(t!("settings"));
                         if selected {
                             gear.icon(lucide!(SETTINGS, 0x2563eb)).clicked()
                         } else {
@@ -121,11 +121,11 @@ impl EasyTier {
                         action = Some(Action::Page(Page::Settings));
                     }
                     if ui.with_theme(bar, |ui| {
-                        ui.button(tr::minimize())
+                        ui.button(t!("minimize"))
                             .icon(lucide!(MINUS, 0x000000))
                             .icon_only()
                             .ghost()
-                            .tooltip(tr::minimize())
+                            .tooltip(t!("minimize"))
                             .clicked()
                     }) {
                         ui.minimize_window();
@@ -135,11 +135,11 @@ impl EasyTier {
                         ..bar
                     };
                     if ui.with_theme(close, |ui| {
-                        ui.button(tr::close())
+                        ui.button(t!("close"))
                             .icon(lucide!(X, 0x000000))
                             .icon_only()
                             .ghost()
-                            .tooltip(tr::close())
+                            .tooltip(t!("close"))
                             .clicked()
                     }) {
                         ui.close_window();

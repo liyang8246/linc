@@ -6,10 +6,10 @@ mod view;
 use crate::{
     config::{Config, NetworkEntry},
     engine::{Engine, State, Status},
-    i18n as tr,
     icons::lucide,
 };
 use add::NetworkForm;
+use cpui::t;
 use cpui::{App, AppControl, Bitmap, Options, Ui, Window};
 use cpui_desktop::{SingleInstance, Tray, TrayEvent, TrayItem, TrayMenu};
 
@@ -48,7 +48,6 @@ pub struct EasyTier {
 
 impl EasyTier {
     pub fn new(config: Config, instance: SingleInstance) -> Self {
-        config.settings.language.apply();
         Self {
             instance,
             tray: None,
@@ -66,7 +65,6 @@ impl EasyTier {
 
     pub fn options(&self) -> Options {
         Options::new("Linc")
-            .locale(crate::i18n::locale())
             .size(640, 480)
             .resizable(false)
             .decorations(false)
@@ -76,7 +74,7 @@ impl EasyTier {
 
     fn refresh_tray(&self) {
         let mut menu = TrayMenu::new()
-            .item(TrayItem::new("open", tr::open_window()))
+            .item(TrayItem::new("open", t!("open-window")))
             .separator();
         for entry in &self.config.networks {
             menu = menu.item(
@@ -91,7 +89,7 @@ impl EasyTier {
         self.tray
             .as_ref()
             .unwrap()
-            .set_menu(&menu.item(TrayItem::new("quit", tr::quit())));
+            .set_menu(&menu.item(TrayItem::new("quit", t!("quit"))));
     }
 
     fn connect(&mut self, index: usize) {
@@ -185,7 +183,7 @@ impl App for EasyTier {
 
     fn ui(&mut self, ui: &mut Ui<'_>) {
         for name in self.connection_errors.drain(..) {
-            ui.toast(format_args!("{name} · {}", tr::connection_failed()))
+            ui.toast(format_args!("{name} · {}", t!("connection-failed")))
                 .danger()
                 .icon(lucide!(CIRCLE_ALERT));
         }

@@ -1,10 +1,10 @@
 use super::{EasyTier, Page, SharedNetwork, view::PANEL};
-use crate::i18n as tr;
 use crate::{
     engine,
     icons::{lucide, signal_icon},
 };
 use base64::prelude::*;
+use cpui::t;
 use cpui::{Color, Style, Theme, Ui};
 use easytier::proto::common::NatType;
 
@@ -45,21 +45,21 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
                     } else {
                         lucide!(ROCKET)
                     };
-                    ui.toggle(startup, tr::startup())
+                    ui.toggle(startup, t!("startup"))
                         .icon(rocket)
                         .icon_only()
-                        .tooltip(tr::startup());
+                        .tooltip(t!("startup"));
                 },
             );
             ui.with_theme(tools, |ui| {
                 if !connected {
                     ui.container(Style::default().w(1).h(30).bg(t.border));
                     if ui
-                        .button(tr::configure())
+                        .button(t!("configure"))
                         .icon(lucide!(SETTINGS_2))
                         .icon_only()
                         .ghost()
-                        .tooltip(tr::configure())
+                        .tooltip(t!("configure"))
                         .clicked()
                     {
                         action = ToolsAction::Config;
@@ -67,11 +67,11 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
                 }
                 ui.container(Style::default().w(1).h(30).bg(t.border));
                 if ui
-                    .button(tr::share())
+                    .button(t!("share"))
                     .icon(lucide!(SHARE_2))
                     .icon_only()
                     .ghost()
-                    .tooltip(tr::share())
+                    .tooltip(t!("share"))
                     .clicked()
                 {
                     action = ToolsAction::Share;
@@ -124,72 +124,72 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
     };
     ui.description_list().children(|list| {
         if let Some(ip) = ip {
-            list.item(tr::ipv4()).text(ip);
+            list.item(t!("ipv4")).text(ip);
         }
         if let Some(p) = peer
             && !p.route.proxy_cidrs.is_empty()
         {
-            list.item(tr::proxy()).text(p.route.proxy_cidrs.join("\n"));
+            list.item(t!("proxy")).text(p.route.proxy_cidrs.join("\n"));
         }
-        list.item(tr::link()).children(|ui| {
+        list.item(t!("link")).children(|ui| {
             ui.row().items_center().gap(6).children(|ui| {
                 match peer {
                     None => {
-                        ui.badge(tr::local()).primary();
+                        ui.badge(t!("local")).primary();
                     }
                     Some(p) if p.route.cost == 1 => {
                         let label = if p.protocols.is_empty() {
-                            tr::direct()
+                            t!("direct").to_string()
                         } else {
-                            p.protocols.as_str()
+                            p.protocols.clone()
                         };
                         ui.badge(label).success().icon(lucide!(SPLINE, 0x059669));
                     }
                     Some(_) => {
-                        ui.badge(tr::relay())
+                        ui.badge(t!("relay"))
                             .warning()
                             .icon(lucide!(GRAPH_PATH, 0xd97706));
                     }
                 }
                 if let Some(stun) = stun {
                     ui.badge(match stun.udp_nat_type() {
-                        NatType::Unknown => tr::nat_unknown(),
-                        NatType::OpenInternet => tr::public_ip(),
-                        NatType::NoPat => tr::no_pat(),
-                        NatType::FullCone => tr::cone(),
-                        NatType::Restricted => tr::restricted(),
-                        NatType::PortRestricted => tr::port_restricted(),
-                        NatType::Symmetric => tr::symmetric(),
-                        NatType::SymUdpFirewall => tr::firewall(),
-                        NatType::SymmetricEasyInc => tr::inc(),
-                        NatType::SymmetricEasyDec => tr::dec(),
+                        NatType::Unknown => t!("nat-unknown"),
+                        NatType::OpenInternet => t!("public-ip"),
+                        NatType::NoPat => t!("no-pat"),
+                        NatType::FullCone => t!("cone"),
+                        NatType::Restricted => t!("restricted"),
+                        NatType::PortRestricted => t!("port-restricted"),
+                        NatType::Symmetric => t!("symmetric"),
+                        NatType::SymUdpFirewall => t!("firewall"),
+                        NatType::SymmetricEasyInc => t!("inc"),
+                        NatType::SymmetricEasyDec => t!("dec"),
                     });
                 }
             });
         });
         if let Some(p) = peer {
             if p.route.cost > 1 {
-                list.item(tr::hop())
+                list.item(t!("hop"))
                     .text(next_hop_name(status, p.route.next_hop_peer_id));
             }
             let latency = latency_ms(p);
             if latency.is_some() || p.loss_percent.is_some() {
-                list.item(tr::quality()).children(|ui| {
+                list.item(t!("quality")).children(|ui| {
                     ui.row().gap(10).children(|ui| {
                         if let Some(ms) = latency {
-                            ui.text(format_args!("{} {ms} ms", tr::latency()))
+                            ui.text(format_args!("{} {ms} ms", t!("latency")))
                                 .text_size(13);
                         }
                         if let Some(loss) = p.loss_percent {
-                            ui.text(format_args!("{} {loss}%", tr::loss()))
+                            ui.text(format_args!("{} {loss}%", t!("loss")))
                                 .text_size(13);
                         }
                     });
                 });
             }
             for (label, bytes, rate) in [
-                (tr::upload(), p.tx_bytes, p.tx_bps),
-                (tr::download(), p.rx_bytes, p.rx_bps),
+                (t!("upload"), p.tx_bytes, p.tx_bps),
+                (t!("download"), p.rx_bytes, p.rx_bps),
             ] {
                 if let Some(bytes) = bytes {
                     list.item(label).text(format_args!(
@@ -200,7 +200,7 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                 }
             }
         }
-        list.item(tr::core()).text(version);
+        list.item(t!("core")).text(version);
     });
 }
 
@@ -215,7 +215,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
             .gap(12)
             .children(|ui| {
                 ui.image(lucide!(UNPLUG, 0x94a3b8, 34)).size(34, 34);
-                ui.text(tr::empty()).text_size(13).muted();
+                ui.text(t!("empty")).text_size(13).muted();
             });
         return;
     }
@@ -242,15 +242,15 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                 .h(40)
                 .bg(PANEL)
                 .children(|ui| {
-                    ui.text(format_args!("{} · {count}", tr::devices()))
+                    ui.text(format_args!("{} · {count}", t!("devices")))
                         .w(name_w)
                         .text_size(12)
                         .muted();
                     for (label, width) in [
-                        (tr::ip(), ip_w),
-                        (tr::link_type(), link_w),
-                        (tr::signal(), signal_w),
-                        (tr::speed(), speed_w),
+                        (t!("ip"), ip_w),
+                        (t!("link-type"), link_w),
+                        (t!("signal"), signal_w),
+                        (t!("speed"), speed_w),
                     ] {
                         ui.text(label)
                             .w(width)
@@ -259,14 +259,14 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             .muted();
                     }
                     ui.spacer();
-                    ui.text(tr::details()).text_size(12).muted();
+                    ui.text(t!("details")).text_size(12).muted();
                 });
             ui.scroll().w_fill().h(body_h).gap(0).children(|ui| {
                 for peer in std::iter::once(None).chain(status.peers.iter().map(Some)) {
                     let (id, name, ip, icon) = match peer {
                         Some(p) => (
                             p.route.peer_id,
-                            p.name.as_str(),
+                            p.name.clone(),
                             &p.ipv4,
                             if p.is_server() {
                                 lucide!(SERVER)
@@ -277,9 +277,9 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         None => (
                             status.node.peer_id,
                             if status.node.hostname.is_empty() {
-                                tr::local()
+                                t!("local").to_string()
                             } else {
-                                status.node.hostname.as_str()
+                                status.node.hostname.clone()
                             },
                             &status.ipv4,
                             lucide!(MONITOR),
@@ -291,9 +291,9 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             ui.image(icon).size(16, 16);
                             ui.text(name).text_size(13);
                             if peer.is_none() {
-                                ui.badge(tr::local()).primary();
+                                ui.badge(t!("local")).primary();
                             } else if peer.is_some_and(|p| p.is_public) {
-                                ui.badge(tr::public());
+                                ui.badge(t!("public"));
                             }
                         });
                         ui.row().w(ip_w).justify_center().children(|ui| {
@@ -304,7 +304,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 }
                                 if copy.clicked() {
                                     ui.copy_text(ip);
-                                    super::success(ui, tr::ip_copied());
+                                    super::success(ui, t!("ip-copied"));
                                 }
                             } else {
                                 ui.image(lucide!(MINUS)).size(16, 16);
@@ -312,19 +312,19 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         });
                         if let Some(row) = peer {
                             let (symbol, label) = if row.route.cost <= 1 {
-                                (lucide!(SPLINE, 0x059669), tr::direct())
+                                (lucide!(SPLINE, 0x059669), t!("direct"))
                             } else {
-                                (lucide!(GRAPH_PATH, 0xd97706), tr::relay())
+                                (lucide!(GRAPH_PATH, 0xd97706), t!("relay"))
                             };
                             ui.row().w(link_w).justify_center().children(|ui| {
                                 let (_, link) = ui.row().p(4).children_with_response(|ui| {
-                                    ui.image(symbol).size(16, 16).alt(label);
+                                    ui.image(symbol).size(16, 16).alt(&label);
                                 });
                                 if row.route.cost > 1 {
                                     let hop = next_hop_name(status, row.route.next_hop_peer_id);
                                     ui.tooltip(&link, format_args!("{label} · {hop}"));
                                 } else if row.protocols.is_empty() {
-                                    ui.tooltip(&link, label);
+                                    ui.tooltip(&link, &label);
                                 } else {
                                     ui.tooltip(&link, format_args!("{label} · {}", row.protocols));
                                 }
@@ -374,7 +374,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 .children_with_response(|ui| {
                                     ui.image(lucide!(INFO))
                                         .size(16, 16)
-                                        .alt(tr::device_details());
+                                        .alt(t!("device-details"));
                                 });
                             ui.hover_card(&info)
                                 .side(cpui::Side::Left)
@@ -402,15 +402,15 @@ impl EasyTier {
                     .rounded(12)
                     .children(|ui| {
                         if ui
-                            .button(tr::add_network())
+                            .button(t!("add-network"))
                             .icon(lucide!(PLUS, 0xffffff))
                             .primary()
                             .clicked()
                         {
                             self.page = Page::Add;
                         }
-                        ui.text(tr::or()).text_size(13).muted();
-                        if ui.button(tr::import()).outline().clicked() {
+                        ui.text(t!("or")).text_size(13).muted();
+                        if ui.button(t!("import")).outline().clicked() {
                             self.add.import_clipboard(ui);
                             self.page = Page::Add;
                         }
@@ -446,23 +446,23 @@ impl EasyTier {
                             engine::State::Running => {
                                 let peers = &entry.status.peers;
                                 if let Some(ms) = peers.iter().filter_map(|p| p.latency_ms).min() {
-                                    ui.badge(format_args!("{} · {ms}ms", tr::connected()))
+                                    ui.badge(format_args!("{} · {ms}ms", t!("connected")))
                                         .success();
                                 } else {
-                                    ui.badge(tr::connected()).success();
+                                    ui.badge(t!("connected")).success();
                                 }
                             }
                             engine::State::Starting => {
-                                ui.badge(tr::starting()).warning();
+                                ui.badge(t!("starting")).warning();
                             }
                             engine::State::Stopped => {
-                                ui.badge(tr::stopped());
+                                ui.badge(t!("stopped"));
                             }
                         }
                     });
                     ui.container(Style::default().w(1).h(40).bg(t.border));
                     ui.column().px(10).gap(2).children(|ui| {
-                        ui.text(tr::local_ip()).text_size(12).muted();
+                        ui.text(t!("local-ip")).text_size(12).muted();
                         let ip = entry.status.ipv4.as_deref();
                         ui.row().gap(4).children(|ui| {
                             if let Some(ip) = ip {
@@ -473,14 +473,14 @@ impl EasyTier {
                             if ui
                                 .button("")
                                 .icon(lucide!(COPY))
-                                .aria_label(tr::copy())
+                                .aria_label(t!("copy"))
                                 .ghost()
                                 .small()
                                 .disabled(ip.is_none())
                                 .clicked()
                             {
                                 ui.copy_text(ip.unwrap());
-                                super::success(ui, tr::ip_copied());
+                                super::success(ui, t!("ip-copied"));
                             }
                         });
                     });
@@ -494,7 +494,7 @@ impl EasyTier {
                     match &entry.status.state {
                         engine::State::Running => {
                             if ui
-                                .button(tr::disconnect())
+                                .button(t!("disconnect"))
                                 .primary()
                                 .icon(lucide!(POWER, 0xffffff))
                                 .clicked()
@@ -503,14 +503,14 @@ impl EasyTier {
                             }
                         }
                         engine::State::Starting => {
-                            ui.button(tr::connecting())
+                            ui.button(t!("connecting"))
                                 .primary()
                                 .icon(lucide!(POWER, 0xffffff))
                                 .disabled(true);
                         }
                         _ => {
                             if ui
-                                .button(tr::connect())
+                                .button(t!("connect"))
                                 .primary()
                                 .icon(lucide!(POWER, 0xffffff))
                                 .clicked()
@@ -535,7 +535,7 @@ impl EasyTier {
                 peers: network.peers.clone(),
             };
             ui.copy_text(BASE64_STANDARD.encode(serde_json::to_vec(&shared).unwrap()));
-            super::success(ui, tr::share_copied());
+            super::success(ui, t!("share-copied"));
         }
         if connect {
             self.connect(index);
@@ -549,9 +549,9 @@ impl EasyTier {
             super::success(
                 ui,
                 if startup {
-                    tr::startup_off()
+                    t!("startup-off")
                 } else {
-                    tr::startup_on()
+                    t!("startup-on")
                 },
             );
         }

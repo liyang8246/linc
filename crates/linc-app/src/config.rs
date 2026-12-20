@@ -1,4 +1,4 @@
-use crate::i18n as tr;
+use cpui::t;
 use linc_platform::config_dir;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -14,12 +14,12 @@ pub enum Protocol {
 }
 
 impl Protocol {
-    pub fn choices() -> [(Self, &'static str); 4] {
+    pub fn choices() -> [(Self, String); 4] {
         [
-            (Self::Auto, tr::auto()),
-            (Self::Udp, "UDP"),
-            (Self::Tcp, "TCP"),
-            (Self::Quic, "QUIC"),
+            (Self::Auto, t!("auto").to_string()),
+            (Self::Udp, "UDP".to_owned()),
+            (Self::Tcp, "TCP".to_owned()),
+            (Self::Quic, "QUIC".to_owned()),
         ]
     }
 
@@ -45,13 +45,13 @@ pub enum LogLevel {
 }
 
 impl LogLevel {
-    pub fn choices() -> [(Self, &'static str); 5] {
+    pub fn choices() -> [(Self, String); 5] {
         [
-            (Self::Off, tr::off()),
-            (Self::Info, tr::info()),
-            (Self::Warn, tr::warn()),
-            (Self::Error, tr::error()),
-            (Self::Debug, tr::debug()),
+            (Self::Off, t!("off").to_string()),
+            (Self::Info, t!("info").to_string()),
+            (Self::Warn, t!("warn").to_string()),
+            (Self::Error, t!("error").to_string()),
+            (Self::Debug, t!("debug").to_string()),
         ]
     }
 

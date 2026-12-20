@@ -2,10 +2,10 @@ use super::{
     EasyTier, NetworkEntry, Page, SharedNetwork,
     settings::{divider, group, setting_row},
 };
-use crate::i18n as tr;
 use crate::{config, engine, icons::lucide};
 use base64::prelude::*;
 use config::P2p;
+use cpui::t;
 use cpui::{Style, Ui};
 use easytier::common::config::NetworkConfigExt;
 
@@ -95,9 +95,9 @@ impl NetworkForm {
             self.name = shared.name;
             self.password = shared.secret;
             self.peers = AddressList::from_lines(&shared.peers);
-            super::success(ui, tr::imported());
+            super::success(ui, t!("imported"));
         } else {
-            ui.toast(tr::invalid_clipboard())
+            ui.toast(t!("invalid-clipboard"))
                 .danger()
                 .icon(lucide!(CIRCLE_ALERT));
         }
@@ -128,7 +128,7 @@ impl NetworkForm {
             lucide!(CHEVRON_RIGHT)
         };
         if ui
-            .button(tr::advanced())
+            .button(t!("advanced"))
             .icon(arrow)
             .small()
             .ghost()
@@ -144,29 +144,29 @@ impl NetworkForm {
             let mut switches = [
                 (
                     &mut s.latency_first,
-                    tr::latency_first(),
-                    tr::latency_hint(),
+                    t!("latency-first"),
+                    t!("latency-hint"),
                 ),
-                (&mut s.magic_dns, tr::magic_dns(), tr::dns_hint()),
+                (&mut s.magic_dns, t!("magic-dns"), t!("dns-hint")),
                 (
                     &mut s.udp_broadcast_relay,
-                    tr::relay_udp(),
-                    tr::relay_hint(),
+                    t!("relay-udp"),
+                    t!("relay-hint"),
                 ),
-                (&mut s.bind_device, tr::physical(), tr::physical_hint()),
-                (&mut s.disable_ipv6, tr::no_ipv6(), tr::ipv6_hint()),
-                (&mut s.disable_upnp, tr::no_upnp(), tr::upnp_hint()),
-                (&mut s.kcp_proxy, tr::kcp(), tr::kcp_hint()),
-                (&mut s.quic_proxy, tr::quic(), tr::quic_hint()),
+                (&mut s.bind_device, t!("physical"), t!("physical-hint")),
+                (&mut s.disable_ipv6, t!("no-ipv6"), t!("ipv6-hint")),
+                (&mut s.disable_upnp, t!("no-upnp"), t!("upnp-hint")),
+                (&mut s.kcp_proxy, t!("kcp"), t!("kcp-hint")),
+                (&mut s.quic_proxy, t!("quic"), t!("quic-hint")),
                 (
                     &mut s.disable_tcp_hole_punching,
-                    tr::no_tcp(),
-                    tr::tcp_hint(),
+                    t!("no-tcp"),
+                    t!("tcp-hint"),
                 ),
                 (
                     &mut s.disable_udp_hole_punching,
-                    tr::no_udp(),
-                    tr::udp_hint(),
+                    t!("no-udp"),
+                    t!("udp-hint"),
                 ),
             ];
             for (row, pair) in switches.chunks_mut(2).enumerate() {
@@ -176,8 +176,8 @@ impl NetworkForm {
                 ui.row().w_fill().h(39).gap(28).children(|ui| {
                     for (checked, label, hint) in pair {
                         ui.row().w_fill().children(|ui| {
-                            let text = ui.text(*label).text_size(13).response();
-                            ui.tooltip(&text, *hint);
+                            let text = ui.text(&*label).text_size(13).response();
+                            ui.tooltip(&text, &*hint);
                             ui.spacer();
                             ui.switch(checked, "");
                         });
@@ -185,17 +185,17 @@ impl NetworkForm {
                 });
             }
             divider(ui);
-            setting_row(ui, 39, lucide!(NETWORK), tr::p2p(), |ui| {
+            setting_row(ui, 39, lucide!(NETWORK), t!("p2p"), |ui| {
                 let modes = [
-                    (P2p::Auto, tr::auto()),
-                    (P2p::Disabled, tr::disabled()),
-                    (P2p::Only, tr::only()),
-                    (P2p::Lazy, tr::lazy()),
+                    (P2p::Auto, t!("auto")),
+                    (P2p::Disabled, t!("disabled")),
+                    (P2p::Only, t!("only")),
+                    (P2p::Lazy, t!("lazy")),
                 ];
                 ui.select(&mut self.p2p, &modes).w(130);
             });
             divider(ui);
-            setting_row(ui, 39, lucide!(WIFI), tr::protocol(), |ui| {
+            setting_row(ui, 39, lucide!(WIFI), t!("protocol"), |ui| {
                 ui.select(&mut self.protocol, &config::Protocol::choices())
                     .w(130);
             });
@@ -226,7 +226,7 @@ impl AddressList {
             .collect()
     }
 
-    fn add_button(&mut self, ui: &mut Ui<'_>, label: &str) {
+    fn add_button(&mut self, ui: &mut Ui<'_>, label: impl std::fmt::Display) {
         if ui
             .button(label)
             .icon(lucide!(PLUS, 0x2563eb))
@@ -268,28 +268,28 @@ impl AddressList {
         let subnet = !matches!(kind, AddressKind::Peer);
         let (title, icon, item, add_label, remove_label, placeholder) = match kind {
             AddressKind::Route => (
-                tr::routes(),
+                t!("routes"),
                 lucide!(SIGNPOST),
                 lucide!(ROUTE),
-                tr::add_route(),
-                tr::remove_route(),
-                tr::cidr(),
+                t!("add-route"),
+                t!("remove-route"),
+                t!("cidr"),
             ),
             AddressKind::Subnet => (
-                tr::subnets(),
+                t!("subnets"),
                 lucide!(ROUTE),
                 lucide!(NETWORK),
-                tr::add_subnet(),
-                tr::remove_subnet(),
-                tr::cidr(),
+                t!("add-subnet"),
+                t!("remove-subnet"),
+                t!("cidr"),
             ),
             AddressKind::Peer => (
-                tr::peers(),
+                t!("peers"),
                 lucide!(GLOBE),
                 lucide!(PLUG),
-                tr::add_peer(),
-                tr::remove_peer(),
-                tr::peer_hint(),
+                t!("add-peer"),
+                t!("remove-peer"),
+                t!("peer-hint"),
             ),
         };
         let count = self.lines.lines().filter(|s| !s.trim().is_empty()).count();
@@ -301,12 +301,12 @@ impl AddressList {
                 return;
             }
             if count > 2 && !self.editing {
-                self.add_button(ui, add_label);
+                self.add_button(ui, &add_label);
             }
             if self.draft.is_some() {
                 return;
             }
-            let action = if self.editing { tr::done() } else { tr::bulk() };
+            let action = if self.editing { t!("done") } else { t!("bulk") };
             if ui.button(action).small().link().clicked() {
                 self.editing = !self.editing;
             }
@@ -344,12 +344,12 @@ impl AddressList {
                             ui.image(item).size(16, 16);
                             ui.text(address).text_size(13).w_fill().truncate();
                             if ui
-                                .button(remove_label)
+                                .button(&remove_label)
                                 .icon(lucide!(X))
                                 .icon_only()
                                 .small()
                                 .ghost()
-                                .tooltip(remove_label)
+                                .tooltip(&remove_label)
                                 .clicked()
                             {
                                 remove = Some(i);
@@ -373,7 +373,7 @@ impl AddressList {
         divider(ui);
         ui.row().w_fill().h(42).gap(8).children(|ui| {
             let Some(draft) = &mut self.draft else {
-                return self.add_button(ui, add_label);
+                return self.add_button(ui, &add_label);
             };
             let old_port = draft.protocol.1;
             let options = PEER_PROTOCOLS.map(|p| (p, p.0));
@@ -391,9 +391,9 @@ impl AddressList {
                 .text_input(&mut draft.host)
                 .w_fill()
                 .placeholder(if subnet {
-                    tr::subnet_hint()
+                    t!("subnet-hint")
                 } else {
-                    tr::host()
+                    t!("host")
                 })
                 .autofocus()
                 .submitted();
@@ -404,14 +404,14 @@ impl AddressList {
                     .text_input(&mut draft.prefix)
                     .w(80)
                     .max_length(3)
-                    .placeholder(tr::prefix())
+                    .placeholder(t!("prefix"))
                     .submitted();
             } else if needs_port {
                 enter |= ui
                     .text_input(&mut draft.port)
                     .w(80)
                     .max_length(5)
-                    .placeholder(tr::port())
+                    .placeholder(t!("port"))
                     .submitted();
             }
             let invalid = if subnet {
@@ -427,21 +427,21 @@ impl AddressList {
                     || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)))
             };
             let add = ui
-                .button(add_label)
+                .button(&add_label)
                 .icon(lucide!(PLUS, 0x2563eb))
                 .icon_only()
                 .ghost()
                 .small()
-                .tooltip(add_label)
+                .tooltip(&add_label)
                 .disabled(invalid)
                 .clicked();
             if ui
-                .button(tr::cancel_add())
+                .button(t!("cancel-add"))
                 .icon(lucide!(X))
                 .icon_only()
                 .ghost()
                 .small()
-                .tooltip(tr::cancel_add())
+                .tooltip(t!("cancel-add"))
                 .clicked()
             {
                 self.draft = None;
@@ -472,29 +472,29 @@ impl EasyTier {
                 .gap(10)
                 .children(|ui| {
                     ui.scroll().w_fill().h_fill().gap(10).children(|ui| {
-                        ui.text(tr::general()).text_sm();
+                        ui.text(t!("general")).text_sm();
                         group(ui, |ui| {
-                            setting_row(ui, 39, lucide!(NETWORK), tr::name(), |ui| {
+                            setting_row(ui, 39, lucide!(NETWORK), t!("name"), |ui| {
                                 ui.text_input(&mut form.name)
-                                    .placeholder(tr::name_hint())
+                                    .placeholder(t!("name-hint"))
                                     .max_length(32)
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(KEY_ROUND), tr::password(), |ui| {
+                            setting_row(ui, 39, lucide!(KEY_ROUND), t!("password"), |ui| {
                                 ui.text_input(&mut form.password)
                                     .password()
-                                    .placeholder(tr::password_hint())
+                                    .placeholder(t!("password-hint"))
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(MONITOR), tr::hostname(), |ui| {
+                            setting_row(ui, 39, lucide!(MONITOR), t!("hostname"), |ui| {
                                 ui.text_input(&mut form.node)
-                                    .placeholder(tr::network_hostname_hint())
+                                    .placeholder(t!("network-hostname-hint"))
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(ROCKET), tr::startup(), |ui| {
+                            setting_row(ui, 39, lucide!(ROCKET), t!("startup"), |ui| {
                                 ui.switch(&mut form.startup, "");
                             });
                             if editing {
@@ -503,7 +503,7 @@ impl EasyTier {
                                     ui,
                                     39,
                                     lucide!(SHIELD_CHECK),
-                                    tr::encryption(),
+                                    t!("encryption"),
                                     |ui| {
                                         ui.switch(&mut form.encrypted, "");
                                     },
@@ -516,18 +516,18 @@ impl EasyTier {
                     ui.row().w_fill().h(34).gap(8).children(|ui| {
                         if editing {
                             ask_delete = ui
-                                .button(tr::delete_network())
+                                .button(t!("delete-network"))
                                 .icon(lucide!(TRASH, 0xffffff))
                                 .danger()
                                 .clicked();
                         }
                         ui.spacer();
                         if editing {
-                            if ui.button(tr::cancel()).outline().clicked() {
+                            if ui.button(t!("cancel")).outline().clicked() {
                                 self.page = Page::Devices;
                             }
                         } else if ui
-                            .button(tr::import())
+                            .button(t!("import"))
                             .icon(lucide!(CLIPBOARD))
                             .outline()
                             .clicked()
@@ -536,9 +536,9 @@ impl EasyTier {
                         }
                         submit = ui
                             .button(if editing {
-                                tr::save()
+                                t!("save")
                             } else {
-                                tr::add_network()
+                                t!("add-network")
                             })
                             .icon(if editing {
                                 lucide!(CHECK, 0xffffff)
@@ -558,7 +558,7 @@ impl EasyTier {
                 });
             if submit {
                 let Ok(mtu @ 1..) = form.mtu.trim().parse::<u16>() else {
-                    ui.toast(tr::invalid_mtu())
+                    ui.toast(t!("invalid-mtu"))
                         .danger()
                         .icon(lucide!(CIRCLE_ALERT));
                     return;
@@ -585,7 +585,7 @@ impl EasyTier {
                     },
                 };
                 if engine::network_config(&net, "Linc").gen_config().is_err() {
-                    ui.toast(tr::invalid_network())
+                    ui.toast(t!("invalid-network"))
                         .danger()
                         .icon(lucide!(CIRCLE_ALERT));
                     return;
@@ -609,9 +609,9 @@ impl EasyTier {
                 ui.open_dialog("delete-network");
             }
             let confirmed = ui
-                .alert_dialog("delete-network", tr::delete_title())
-                .description(tr::delete_message(&self.config.networks[index].net.name))
-                .confirm(tr::delete())
+                .alert_dialog("delete-network", t!("delete-title"))
+                .description(t!("delete-message"))
+                .confirm(t!("delete"))
                 .danger()
                 .confirmed();
             if confirmed {
@@ -623,7 +623,7 @@ impl EasyTier {
                 self.page = Page::Devices;
                 self.config.save();
                 self.refresh_tray();
-                super::success(ui, tr::network_deleted());
+                super::success(ui, t!("network-deleted"));
             }
         } else if let Some(net) = submitted {
             self.config.networks.push(NetworkEntry {
@@ -634,7 +634,7 @@ impl EasyTier {
             self.page = Page::Devices;
             self.config.save();
             self.refresh_tray();
-            super::success(ui, tr::network_added());
+            super::success(ui, t!("network-added"));
         }
     }
 }

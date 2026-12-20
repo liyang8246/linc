@@ -1,6 +1,6 @@
 use crate::config::{Network, P2p, Settings};
-use crate::i18n as tr;
 use cpui::Waker;
+use cpui::t;
 use easytier::common::config::{
     ConfigLoader as _, FileLoggerConfig, LoggingConfig, NetworkConfig, NetworkConfigExt,
     NetworkingMethod, TomlConfigLoader,
@@ -248,7 +248,7 @@ impl Tracked {
                 let name = public_name.unwrap_or(&route.hostname);
                 peers.push(Peer {
                     name: if name.is_empty() {
-                        format!("{} {}", tr::peer(), route.peer_id)
+                        format!("{} {}", t!("peer"), route.peer_id)
                     } else {
                         name.to_owned()
                     },

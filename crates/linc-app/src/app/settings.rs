@@ -1,7 +1,7 @@
 use super::EasyTier;
-use crate::i18n as tr;
 use crate::i18n::Language;
 use crate::{config, engine, icons::lucide};
+use cpui::t;
 use cpui::{Bitmap, Style, Ui};
 
 pub(super) fn group(ui: &mut Ui<'_>, content: impl FnOnce(&mut Ui<'_>)) {
@@ -20,7 +20,12 @@ pub(super) fn divider(ui: &mut Ui<'_>) {
     ui.container(Style::default().w_fill().h(1).bg(ui.theme().border));
 }
 
-fn setting(ui: &mut Ui<'_>, icon: &Bitmap, label: &str, control: impl FnOnce(&mut Ui<'_>)) {
+fn setting(
+    ui: &mut Ui<'_>,
+    icon: &Bitmap,
+    label: impl std::fmt::Display,
+    control: impl FnOnce(&mut Ui<'_>),
+) {
     setting_row(ui, 39, icon, label, control);
 }
 
@@ -28,7 +33,7 @@ pub(super) fn setting_row(
     ui: &mut Ui<'_>,
     height: i32,
     icon: &Bitmap,
-    label: &str,
+    label: impl std::fmt::Display,
     control: impl FnOnce(&mut Ui<'_>),
 ) {
     ui.row().w_fill().h(height).gap(9).children(|ui| {
@@ -39,7 +44,7 @@ pub(super) fn setting_row(
     });
 }
 
-fn version(ui: &mut Ui<'_>, label: &str, version: &str, hash: &str, url: &str) {
+fn version(ui: &mut Ui<'_>, label: impl std::fmt::Display, version: &str, hash: &str, url: &str) {
     setting(ui, lucide!(TAG), label, |ui| {
         ui.text(format_args!("v{version}-{hash}")).text_size(13);
         if ui
@@ -61,24 +66,24 @@ impl EasyTier {
         let before = settings.clone();
         ui.column().w_fill().h_fill().px(16).py(10).children(|ui| {
             ui.scroll().w_fill().h_fill().gap(10).children(|ui| {
-                ui.text(tr::general()).text_sm();
+                ui.text(t!("general")).text_sm();
                 group(ui, |ui| {
-                    setting(ui, lucide!(LANGUAGES), tr::language(), |ui| {
+                    setting(ui, lucide!(LANGUAGES), t!("language"), |ui| {
                         ui.select(
                             &mut settings.language,
                             &[
-                                (Language::System, tr::system()),
-                                (Language::ZhCn, "简体中文"),
-                                (Language::EnUs, "English"),
+                                (Language::System, t!("system").to_string()),
+                                (Language::ZhCn, "简体中文".to_owned()),
+                                (Language::EnUs, "English".to_owned()),
                             ],
                         )
                         .w(164);
                     });
                     divider(ui);
-                    setting(ui, lucide!(MONITOR), tr::hostname(), |ui| {
+                    setting(ui, lucide!(MONITOR), t!("hostname"), |ui| {
                         let input = ui
                             .text_input(&mut self.hostname)
-                            .placeholder(tr::hostname_hint())
+                            .placeholder(t!("hostname-hint"))
                             .w(164)
                             .response();
                         if input.submitted() || input.lost_focus() {
@@ -88,23 +93,23 @@ impl EasyTier {
                     #[cfg(windows)]
                     {
                         divider(ui);
-                        setting(ui, lucide!(ROCKET), tr::launch(), |ui| {
+                        setting(ui, lucide!(ROCKET), t!("launch"), |ui| {
                             ui.switch(&mut settings.launch, "");
                         });
                     }
                     divider(ui);
-                    setting(ui, lucide!(MOON), tr::silent(), |ui| {
+                    setting(ui, lucide!(MOON), t!("silent"), |ui| {
                         ui.switch(&mut settings.silent, "");
                     });
                 });
-                ui.text(tr::easytier_settings()).text_sm();
+                ui.text(t!("easytier-settings")).text_sm();
                 group(ui, |ui| {
-                    setting(ui, lucide!(SCROLL_TEXT), tr::log_level(), |ui| {
+                    setting(ui, lucide!(SCROLL_TEXT), t!("log-level"), |ui| {
                         ui.select(&mut settings.log_level, &config::LogLevel::choices())
                             .w(164);
                     });
                     divider(ui);
-                    setting(ui, lucide!(FILES), tr::log_count(), |ui| {
+                    setting(ui, lucide!(FILES), t!("log-count"), |ui| {
                         ui.select(
                             &mut settings.log_count,
                             &[
@@ -119,23 +124,23 @@ impl EasyTier {
                         .w(164);
                     });
                     divider(ui);
-                    setting(ui, lucide!(FOLDER), tr::log_dir(), |ui| {
-                        if ui.button(tr::open_folder()).outline().clicked() {
+                    setting(ui, lucide!(FOLDER), t!("log-dir"), |ui| {
+                        if ui.button(t!("open-folder")).outline().clicked() {
                             linc_platform::open(engine::log_dir());
                         }
                     });
                     divider(ui);
-                    setting(ui, lucide!(TRASH_2), tr::clear_logs(), |ui| {
-                        if ui.button(tr::clear_logs()).outline().clicked() {
+                    setting(ui, lucide!(TRASH_2), t!("clear-logs"), |ui| {
+                        if ui.button(t!("clear-logs")).outline().clicked() {
                             ui.open_dialog("clear-logs");
                         }
                     });
                 });
-                ui.text(tr::about()).text_sm();
+                ui.text(t!("about")).text_sm();
                 group(ui, |ui| {
                     version(
                         ui,
-                        tr::linc_version(),
+                        t!("linc-version"),
                         env!("CARGO_PKG_VERSION"),
                         env!("LINC_HASH"),
                         "https://github.com/liyang8246/linc",
@@ -143,7 +148,7 @@ impl EasyTier {
                     divider(ui);
                     version(
                         ui,
-                        tr::easytier_version(),
+                        t!("easytier-version"),
                         easytier::VERSION.split('-').next().unwrap(),
                         env!("EASYTIER_HASH"),
                         "https://github.com/EasyTier/EasyTier",
@@ -153,22 +158,21 @@ impl EasyTier {
         });
 
         if ui
-            .alert_dialog("clear-logs", tr::clear_logs())
-            .description(tr::clear_confirm())
-            .confirm(tr::clear_logs())
+            .alert_dialog("clear-logs", t!("clear-logs"))
+            .description(t!("clear-confirm"))
+            .confirm(t!("clear-logs"))
             .danger()
             .confirmed()
         {
             engine::clear_logs();
-            super::success(ui, tr::cleared());
+            super::success(ui, t!("cleared"));
         }
         if self.config.settings != before {
             if self.config.settings.launch != before.launch {
                 linc_platform::set_launch_at_login(self.config.settings.launch);
             }
             if self.config.settings.language != before.language {
-                self.config.settings.language.apply();
-                ui.set_locale(crate::i18n::locale());
+                self.config.settings.language.apply(ui);
                 self.refresh_tray();
             }
             if self.config.settings.log_level != before.log_level {

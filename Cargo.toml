@@ -12,7 +12,7 @@ linc-build = { path = "crates/linc-build" }
 linc-platform = { path = "crates/linc-platform" }
 
 base64 = "0.22"
-cpui = { version = "0.4", features = ["png"] }
+cpui = { version = "0.4", features = ["png", "i18n"] }
 cpui-desktop = "0.4"
 easytier = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
 easytier-core = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
