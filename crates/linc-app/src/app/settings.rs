@@ -64,8 +64,8 @@ impl EasyTier {
     pub(super) fn preferences(&mut self, ui: &mut Ui<'_>) {
         let settings = &mut self.config.settings;
         let before = settings.clone();
-        ui.column().w_fill().h_fill().px(16).py(10).children(|ui| {
-            ui.scroll().w_fill().h_fill().gap(10).children(|ui| {
+        ui.scroll().w_fill().h_fill().children(|ui| {
+            ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
                 ui.text(t!("general")).text_sm();
                 group(ui, |ui| {
                     setting(ui, lucide!(LANGUAGES), t!("language"), |ui| {

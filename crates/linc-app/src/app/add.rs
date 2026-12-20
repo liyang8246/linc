@@ -464,14 +464,9 @@ impl EasyTier {
                 &mut self.add
             };
             let mut submit = false;
-            ui.column()
-                .w_fill()
-                .h_fill()
-                .px(16)
-                .py(10)
-                .gap(10)
-                .children(|ui| {
-                    ui.scroll().w_fill().h_fill().gap(10).children(|ui| {
+            ui.column().w_fill().h_fill().gap(0).children(|ui| {
+                ui.scroll().w_fill().h_fill().children(|ui| {
+                    ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
                         ui.text(t!("general")).text_sm();
                         group(ui, |ui| {
                             setting_row(ui, 39, lucide!(NETWORK), t!("name"), |ui| {
@@ -513,54 +508,55 @@ impl EasyTier {
                         group(ui, |ui| form.peers.show(ui, AddressKind::Peer));
                         form.advanced_settings(ui);
                     });
-                    ui.row().w_fill().h(34).gap(8).children(|ui| {
-                        if editing {
-                            let soft_red = Theme {
-                                secondary: Color::hex(0xfee2e2),
-                                secondary_foreground: Color::hex(0xb91c1c),
-                                ..ui.theme()
-                            };
-                            ask_delete = ui.with_theme(soft_red, |ui| {
-                                ui.button(t!("delete-network"))
-                                    .icon(lucide!(TRASH, 0xb91c1c))
-                                    .clicked()
-                            });
-                        }
-                        ui.spacer();
-                        if editing {
-                            if ui.button(t!("cancel")).outline().clicked() {
-                                self.page = Page::Devices;
-                            }
-                        } else if ui
-                            .button(t!("import"))
-                            .icon(lucide!(CLIPBOARD))
-                            .outline()
-                            .clicked()
-                        {
-                            form.import_clipboard(ui);
-                        }
-                        submit = ui
-                            .button(if editing {
-                                t!("save")
-                            } else {
-                                t!("add-network")
-                            })
-                            .icon(if editing {
-                                lucide!(CHECK, 0xffffff)
-                            } else {
-                                lucide!(PLUS, 0xffffff)
-                            })
-                            .primary()
-                            .disabled(
-                                form.peers.draft.is_some()
-                                    || form.routes.draft.is_some()
-                                    || form.subnets.draft.is_some()
-                                    || form.name.trim().is_empty()
-                                    || form.peers.lines.trim().is_empty(),
-                            )
-                            .clicked();
-                    });
                 });
+                ui.row().w_fill().h(44).px(16).pb(10).gap(8).children(|ui| {
+                    if editing {
+                        let soft_red = Theme {
+                            secondary: Color::hex(0xfee2e2),
+                            secondary_foreground: Color::hex(0xb91c1c),
+                            ..ui.theme()
+                        };
+                        ask_delete = ui.with_theme(soft_red, |ui| {
+                            ui.button(t!("delete-network"))
+                                .icon(lucide!(TRASH, 0xb91c1c))
+                                .clicked()
+                        });
+                    }
+                    ui.spacer();
+                    if editing {
+                        if ui.button(t!("cancel")).outline().clicked() {
+                            self.page = Page::Devices;
+                        }
+                    } else if ui
+                        .button(t!("import"))
+                        .icon(lucide!(CLIPBOARD))
+                        .outline()
+                        .clicked()
+                    {
+                        form.import_clipboard(ui);
+                    }
+                    submit = ui
+                        .button(if editing {
+                            t!("save")
+                        } else {
+                            t!("add-network")
+                        })
+                        .icon(if editing {
+                            lucide!(CHECK, 0xffffff)
+                        } else {
+                            lucide!(PLUS, 0xffffff)
+                        })
+                        .primary()
+                        .disabled(
+                            form.peers.draft.is_some()
+                                || form.routes.draft.is_some()
+                                || form.subnets.draft.is_some()
+                                || form.name.trim().is_empty()
+                                || form.peers.lines.trim().is_empty(),
+                        )
+                        .clicked();
+                });
+            });
             if submit {
                 let Ok(mtu @ 1..) = form.mtu.trim().parse::<u16>() else {
                     ui.toast(t!("invalid-mtu"))
