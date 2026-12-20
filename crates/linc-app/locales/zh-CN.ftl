@@ -22,6 +22,7 @@ easytier-version = EasyTier 版本
 thanks = 感谢
 log-level = 日志级别
 settings = 设置
+update = 发现新版本
 minimize = 最小化
 close = 关闭到托盘
 open-window = 打开主窗口

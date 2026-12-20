@@ -5,6 +5,7 @@ mod config;
 mod engine;
 mod i18n;
 mod icons;
+mod update;
 
 use anyhow::{Context, Result};
 use cpui_notify::{Notification, Notifications, Waker};

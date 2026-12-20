@@ -22,6 +22,7 @@ easytier-version = EasyTier version
 thanks = Thanks to
 log-level = Log level
 settings = Settings
+update = Update available
 minimize = Minimize
 close = Close to tray
 open-window = Open Linc

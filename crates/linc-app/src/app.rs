@@ -56,6 +56,9 @@ pub struct EasyTier {
     reveal_tab: bool,
     page: Page,
     engine: Option<Engine>,
+    update: Option<crate::update::Update>,
+    update_rx: Option<std::sync::mpsc::Receiver<Option<crate::update::Update>>>,
+    update_checked: bool,
 }
 
 impl EasyTier {
@@ -73,6 +76,9 @@ impl EasyTier {
             reveal_tab: false,
             page: Page::Devices,
             engine: None,
+            update: None,
+            update_rx: None,
+            update_checked: false,
         })
     }
 
@@ -134,6 +140,27 @@ impl EasyTier {
 
 impl App for EasyTier {
     fn update(&mut self, app: &mut AppControl<'_>) {
+        if !self.update_checked {
+            if self.update_rx.is_none() {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let waker = app.waker();
+                std::thread::spawn(move || {
+                    let _ = tx.send(crate::update::check().ok().flatten());
+                    waker.wake();
+                });
+                self.update_rx = Some(rx);
+            }
+            if let Some(rx) = self.update_rx.take() {
+                match rx.try_recv() {
+                    Ok(update) => {
+                        self.update = update;
+                        self.update_checked = true;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => self.update_rx = Some(rx),
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => self.update_checked = true,
+                }
+            }
+        }
         let mut open = app.reopened();
         if self.engine.is_none() {
             self.instance.wake_with(app.waker());

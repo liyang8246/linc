@@ -3743,6 +3743,8 @@ dependencies = [
  "easytier-core",
  "linc-build",
  "linc-platform",
+ "reqwest",
+ "semver",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

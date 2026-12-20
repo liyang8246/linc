@@ -10,6 +10,7 @@ pub(super) const PANEL: Color = Color::hex(0xf4f6f9);
 enum Action {
     Select(usize),
     Page(Page),
+    Update,
 }
 
 pub(super) fn light_theme() -> Theme {
@@ -122,6 +123,18 @@ impl EasyTier {
                                 action = Some(Action::Page(Page::Add));
                             }
                         });
+                    if let Some(update) = &self.update
+                        && ui.with_theme(action_theme, |ui| {
+                            ui.button(t!("update"))
+                                .icon_only()
+                                .tooltip(format_args!("{} {}", t!("update"), update.tag))
+                                .icon(lucide!(CIRCLE_ARROW_UP, 0x16a34a))
+                                .ghost()
+                                .clicked()
+                        })
+                    {
+                        action = Some(Action::Update);
+                    }
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui
@@ -227,6 +240,13 @@ impl EasyTier {
                     self.page = Page::Devices;
                 }
                 Action::Page(page) => self.page = page,
+                Action::Update => {
+                    if let Some(update) = &self.update
+                        && let Err(error) = Native::open(std::ffi::OsStr::new(&update.url))
+                    {
+                        self.errors.push(format!("{}: {error}", t!("open-failed")));
+                    }
+                }
             }
         }
     }
