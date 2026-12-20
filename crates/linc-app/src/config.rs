@@ -36,6 +36,7 @@ impl Protocol {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LogLevel {
+    Off,
     #[default]
     Info,
     Warn,
@@ -44,8 +45,9 @@ pub enum LogLevel {
 }
 
 impl LogLevel {
-    pub fn choices() -> [(Self, &'static str); 4] {
+    pub fn choices() -> [(Self, &'static str); 5] {
         [
+            (Self::Off, tr::off()),
             (Self::Info, tr::info()),
             (Self::Warn, tr::warn()),
             (Self::Error, tr::error()),
@@ -55,6 +57,7 @@ impl LogLevel {
 
     pub fn easytier(self) -> &'static str {
         match self {
+            Self::Off => "off",
             Self::Info => "info",
             Self::Warn => "warn",
             Self::Error => "error",
@@ -133,12 +136,28 @@ pub struct NetworkEntry {
     pub status: crate::engine::Status,
 }
 
-#[derive(Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
 pub struct Settings {
-    #[serde(default)]
     pub language: crate::i18n::Language,
+    pub hostname: String,
     pub log_level: LogLevel,
+    pub log_count: usize,
     pub launch: bool,
+    pub silent: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            language: Default::default(),
+            hostname: String::new(),
+            log_level: LogLevel::Info,
+            log_count: 10,
+            launch: false,
+            silent: false,
+        }
+    }
 }
 
 #[derive(Default, Serialize, Deserialize)]

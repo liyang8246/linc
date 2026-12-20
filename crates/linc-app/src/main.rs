@@ -14,6 +14,12 @@ fn main() {
     else {
         return;
     };
-    let app = app::EasyTier::new(config::Config::load(), instance);
-    cpui::run(app.options(), app).unwrap();
+    let config = config::Config::load();
+    let silent = config.settings.silent;
+    let app = app::EasyTier::new(config, instance);
+    if silent {
+        cpui::run_in_background(app.options(), app).unwrap();
+    } else {
+        cpui::run(app.options(), app).unwrap();
+    }
 }

@@ -40,6 +40,7 @@ pub struct EasyTier {
     add: NetworkForm,
     edit: NetworkForm,
     config: Config,
+    hostname: String,
     selected: usize,
     page: Page,
     engine: Option<Engine>,
@@ -55,6 +56,7 @@ impl EasyTier {
             logo: Bitmap::from_png(include_bytes!("../logo.png")).unwrap(),
             add: NetworkForm::default(),
             edit: NetworkForm::default(),
+            hostname: config.settings.hostname.clone(),
             config,
             selected: 0,
             page: Page::Devices,
@@ -94,7 +96,10 @@ impl EasyTier {
 
     fn connect(&mut self, index: usize) {
         let entry = &mut self.config.networks[index];
-        self.engine.as_ref().unwrap().start_network(&entry.net);
+        self.engine
+            .as_ref()
+            .unwrap()
+            .start_network(&entry.net, &self.config.settings.hostname);
         entry.status = Status {
             state: State::Starting,
             ..Default::default()
@@ -117,7 +122,7 @@ impl App for EasyTier {
             tray.wake_with(app.waker());
             tray.set_tooltip("Linc");
             self.tray = Some(tray);
-            self.engine = Some(Engine::start(app.waker(), self.config.settings.log_level));
+            self.engine = Some(Engine::start(app.waker(), &self.config.settings));
             for index in 0..self.config.networks.len() {
                 if self.config.networks[index].net.startup {
                     self.connect(index);

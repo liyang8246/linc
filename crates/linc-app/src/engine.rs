@@ -1,4 +1,4 @@
-use crate::config::{LogLevel, Network, P2p};
+use crate::config::{Network, P2p, Settings};
 use crate::i18n as tr;
 use cpui::Waker;
 use easytier::common::config::{
@@ -70,12 +70,13 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn start(waker: Waker, level: LogLevel) -> Self {
-        let dir = linc_platform::config_dir().join("logs");
+    pub fn start(waker: Waker, settings: &Settings) -> Self {
+        let dir = log_dir();
         std::fs::create_dir_all(&dir).unwrap();
         let logging = LoggingConfig::builder()
             .file_logger(FileLoggerConfig {
-                level: Some(level.easytier().into()),
+                level: Some(settings.log_level.easytier().into()),
+                count: Some(settings.log_count),
                 dir: Some(dir.into_os_string().into_string().unwrap()),
                 ..Default::default()
             })
@@ -87,8 +88,12 @@ impl Engine {
         Self { commands, events }
     }
 
-    pub fn start_network(&self, net: &Network) {
-        self.commands.send(Command::Start(net.clone())).unwrap();
+    pub fn start_network(&self, net: &Network, hostname: &str) {
+        let mut net = net.clone();
+        if net.hostname.trim().is_empty() {
+            net.hostname = hostname.to_owned();
+        }
+        self.commands.send(Command::Start(net)).unwrap();
     }
 
     pub fn stop_network(&self, id: Uuid) {
@@ -100,6 +105,28 @@ struct Tracked {
     dev_name: String,
     counters: Option<(u64, u64, Instant)>,
     status: Status,
+}
+
+pub fn log_dir() -> std::path::PathBuf {
+    linc_platform::config_dir().join("logs")
+}
+
+pub fn clear_logs() {
+    for entry in std::fs::read_dir(log_dir()).unwrap() {
+        let entry = entry.unwrap();
+        if entry
+            .file_name()
+            .to_str()
+            .and_then(|s| s.strip_prefix("easytier.log."))
+            .is_some_and(|n| {
+                n.parse::<usize>()
+                    .is_ok_and(|i| i > 0 && i.to_string() == n)
+            })
+            && entry.file_type().unwrap().is_file()
+        {
+            std::fs::remove_file(entry.path()).unwrap();
+        }
+    }
 }
 
 fn run(commands: Receiver<Command>, events: Sender<(Uuid, Status)>, waker: Waker) {

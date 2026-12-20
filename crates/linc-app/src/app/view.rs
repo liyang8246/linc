@@ -106,13 +106,6 @@ impl EasyTier {
                         action = Some(Action::Page(Page::Add));
                     }
                     ui.spacer();
-                    ui.with_theme(bar, |ui| {
-                        ui.button(tr::logs())
-                            .icon(lucide!(SCROLL_TEXT, 0x475569))
-                            .icon_only()
-                            .ghost()
-                            .tooltip(tr::logs());
-                    });
                     let selected = self.page == Page::Settings;
                     if ui.with_theme(action_theme, |ui| {
                         let gear = ui

@@ -490,7 +490,7 @@ impl EasyTier {
                             divider(ui);
                             setting_row(ui, 39, lucide!(MONITOR), tr::hostname(), |ui| {
                                 ui.text_input(&mut form.node)
-                                    .placeholder(tr::hostname_hint())
+                                    .placeholder(tr::network_hostname_hint())
                                     .w(326);
                             });
                             divider(ui);
