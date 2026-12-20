@@ -74,7 +74,6 @@ fn apply_changes(applied: &mut config::Settings, new: &config::Settings) -> Resu
             .with_context(|| t!("log-level").to_string())?;
         applied.log_level = new.log_level;
     }
-    #[cfg(windows)]
     if new.launch != applied.launch {
         Native::set_launch_at_login(new.launch).with_context(|| t!("launch").to_string())?;
         applied.launch = new.launch;

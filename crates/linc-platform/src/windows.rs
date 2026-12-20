@@ -2,19 +2,6 @@ use crate::{Native, Platform};
 use anyhow::{Context, Result};
 use std::{ffi::OsStr, io, process::Command};
 
-impl Native {
-    pub fn set_launch_at_login(enabled: bool) -> Result<()> {
-        use windows::Win32::System::Com::*;
-
-        unsafe {
-            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-            let result = update_login_task(enabled);
-            CoUninitialize();
-            result
-        }
-    }
-}
-
 fn update_login_task(enabled: bool) -> Result<()> {
     use windows::{
         Win32::{
@@ -74,6 +61,17 @@ fn update_login_task(enabled: bool) -> Result<()> {
 }
 
 impl Platform for Native {
+    fn set_launch_at_login(enabled: bool) -> Result<()> {
+        use windows::Win32::System::Com::*;
+
+        unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+            let result = update_login_task(enabled);
+            CoUninitialize();
+            result
+        }
+    }
+
     fn open(target: &OsStr) -> io::Result<()> {
         Command::new("rundll32.exe")
             .arg("url.dll,FileProtocolHandler")

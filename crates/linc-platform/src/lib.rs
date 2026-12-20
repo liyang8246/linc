@@ -8,6 +8,10 @@ mod native;
 pub struct Native;
 
 pub trait Platform {
+    fn set_launch_at_login(_enabled: bool) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     fn config_dir() -> Option<PathBuf> {
         dirs::config_dir()
     }
