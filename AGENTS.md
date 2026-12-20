@@ -22,6 +22,6 @@ Read-only dependency source repositories are available under `.agents/clonedeps/
 | `easytier` | `2.7.1` | `.agents/clonedeps/repos/easytier__0d9c` |
 | `easytier-core` | `2.7.1` | `.agents/clonedeps/repos/easytier-core__0d9c` |
 | `winc` | `0.3.601` | `.agents/clonedeps/repos/winc__9c1c` |
-| `windows` | `0.62.2` | `.agents/clonedeps/repos/windows__32c3` |
+| `windows` | `0.101.0` | `.agents/clonedeps/repos/windows__ac9f` |
 
 <!-- clonedeps tail -->

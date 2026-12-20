@@ -29,8 +29,8 @@ fn update_login_task(enabled: bool) -> windows::core::Result<()> {
         let empty = VARIANT::default();
         service.Connect(&empty, &empty, &empty, &empty)?;
         let root = service.GetFolder(&BSTR::from("\\"))?;
-        let domain = service.ConnectedDomain()?;
-        let user = service.ConnectedUser()?;
+        let domain = String::try_from(service.ConnectedDomain()?).unwrap();
+        let user = String::try_from(service.ConnectedUser()?).unwrap();
         let name = BSTR::from(format!("Linc - {domain} - {user}"));
         if !enabled {
             return match root.DeleteTask(&name, 0) {

@@ -42,9 +42,9 @@
   },
   {
     "name": "windows",
-    "resolvedVersion": "0.62.2",
+    "resolvedVersion": "0.101.0",
     "repoUrl": "https://github.com/microsoft/windows-rs.git",
-    "ref": "32c3144490c016fe496a0aed769bce60987a2e9d",
+    "ref": "ac9f713f12ba61f08ad93636c7b5d602988b8320",
     "packagePath": "crates/libs/windows"
   }
 ]
