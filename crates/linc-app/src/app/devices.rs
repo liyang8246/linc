@@ -304,6 +304,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 }
                                 if copy.clicked() {
                                     ui.copy_text(ip);
+                                    super::success(ui, tr::ip_copied());
                                 }
                             } else {
                                 ui.image(lucide!(MINUS)).size(16, 16);
@@ -479,6 +480,7 @@ impl EasyTier {
                                 .clicked()
                             {
                                 ui.copy_text(ip.unwrap());
+                                super::success(ui, tr::ip_copied());
                             }
                         });
                     });
@@ -533,15 +535,25 @@ impl EasyTier {
                 peers: network.peers.clone(),
             };
             ui.copy_text(BASE64_STANDARD.encode(serde_json::to_vec(&shared).unwrap()));
+            super::success(ui, tr::share_copied());
         }
         if connect {
             self.connect(index);
+            self.refresh_tray();
         }
         if disconnect {
             self.disconnect(index);
         }
         if startup != self.config.networks[index].net.startup {
             self.config.save();
+            super::success(
+                ui,
+                if startup {
+                    tr::startup_off()
+                } else {
+                    tr::startup_on()
+                },
+            );
         }
     }
 }

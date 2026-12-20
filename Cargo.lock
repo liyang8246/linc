@@ -1316,6 +1316,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpui-desktop"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "95c82decc7ff7f54aa5a7881dffc2b6dda00ae22a355af4ab40e466e66c82138"
+dependencies = [
+ "async-channel",
+ "cpui",
+ "futures-lite",
+ "libc",
+ "objc2 0.6.5",
+ "windows 0.62.2",
+ "x11rb",
+ "zbus",
+]
+
+[[package]]
 name = "cpui-icons"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3638,6 +3654,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "cpui",
+ "cpui-desktop",
  "easytier",
  "easytier-core",
  "linc-build",

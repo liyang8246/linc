@@ -95,6 +95,7 @@ impl NetworkForm {
             self.name = shared.name;
             self.password = shared.secret;
             self.peers = AddressList::from_lines(&shared.peers);
+            super::success(ui, tr::imported());
         } else {
             ui.toast(tr::invalid_clipboard())
                 .danger()
@@ -600,6 +601,8 @@ impl EasyTier {
             if let Some(net) = submitted {
                 self.config.networks[index].net = net;
                 self.config.save();
+                self.refresh_tray();
+                super::success(ui, tr::network_saved());
                 self.page = Page::Devices;
                 return;
             }
@@ -620,6 +623,8 @@ impl EasyTier {
                 }
                 self.page = Page::Devices;
                 self.config.save();
+                self.refresh_tray();
+                super::success(ui, tr::network_deleted());
             }
         } else if let Some(net) = submitted {
             self.config.networks.push(NetworkEntry {
@@ -629,6 +634,8 @@ impl EasyTier {
             self.selected = self.config.networks.len() - 1;
             self.page = Page::Devices;
             self.config.save();
+            self.refresh_tray();
+            super::success(ui, tr::network_added());
         }
     }
 }

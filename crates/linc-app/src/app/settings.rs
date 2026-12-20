@@ -80,12 +80,14 @@ impl EasyTier {
             if self.config.settings.language != before.language {
                 self.config.settings.language.apply();
                 ui.set_locale(crate::i18n::locale());
+                self.refresh_tray();
             }
             if self.config.settings.log_level != before.log_level {
                 easytier::common::log::set_file_level(self.config.settings.log_level.easytier())
                     .unwrap();
             }
             self.config.save();
+            super::success(ui, tr::settings_saved());
         }
     }
 }

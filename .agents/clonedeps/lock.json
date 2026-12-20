@@ -27,6 +27,13 @@
     "packagePath": "crates/cpui"
   },
   {
+    "name": "cpui-desktop",
+    "resolvedVersion": "0.4.0",
+    "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
+    "ref": "e8edd7a956eecd9c3a9337678973c05d7eb5bd41",
+    "packagePath": "crates/cpui-desktop"
+  },
+  {
     "name": "winc",
     "resolvedVersion": "0.3.601",
     "repoUrl": "https://github.com/DEEIX-AI/Winc.git",
