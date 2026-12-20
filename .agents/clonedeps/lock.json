@@ -12,6 +12,12 @@
     "ref": "e14400697453bcc85997119b874bc03d9601d0af"
   },
   {
+    "name": "dirs",
+    "resolvedVersion": "6.0.0",
+    "repoUrl": "https://github.com/soc/dirs-rs.git",
+    "ref": "00511bdc252f491a72ac89f6d6a2463406266fb2"
+  },
+  {
     "name": "easytier",
     "resolvedVersion": "2.7.1",
     "repoUrl": "https://github.com/EasyTier/EasyTier.git",
@@ -38,6 +44,13 @@
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
     "ref": "e8edd7a956eecd9c3a9337678973c05d7eb5bd41",
     "packagePath": "crates/cpui-desktop"
+  },
+  {
+    "name": "cpui-notify",
+    "resolvedVersion": "0.4.0",
+    "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
+    "ref": "e8edd7a956eecd9c3a9337678973c05d7eb5bd41",
+    "packagePath": "crates/cpui-notify"
   },
   {
     "name": "thiserror",

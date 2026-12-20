@@ -1,4 +1,4 @@
-use crate::config::{Network, P2p, Settings};
+use crate::config::{Config, Network, P2p, Settings};
 use anyhow::{Context, Result, anyhow};
 use cpui::Waker;
 use cpui::t;
@@ -139,8 +139,8 @@ impl Drop for Engine {
         if let Some(worker) = self.worker.take() {
             match worker.join() {
                 Ok(Ok(())) => {}
-                Ok(Err(e)) => linc_platform::report_error(&format!("{e:#}")),
-                Err(_) => linc_platform::report_error("EasyTier worker panicked"),
+                Ok(Err(e)) => crate::report_error(e),
+                Err(_) => crate::report_error(anyhow!("EasyTier worker panicked")),
             }
         }
     }
@@ -153,7 +153,7 @@ struct Tracked {
 }
 
 pub fn log_dir() -> Result<std::path::PathBuf> {
-    Ok(linc_platform::config_dir()?.join("logs"))
+    Ok(Config::dir()?.join("logs"))
 }
 
 pub fn clear_logs() -> Result<()> {

@@ -1,38 +1,17 @@
+use crate::{Native, Platform};
 use anyhow::{Context, Result};
-use std::path::PathBuf;
+use std::{ffi::OsStr, io, process::Command};
 
-pub fn config_dir() -> Result<PathBuf> {
-    let dir = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_absolute())
-        .context("APPDATA must be an absolute path")?;
-    Ok(dir.join("Linc"))
-}
+impl Native {
+    pub fn set_launch_at_login(enabled: bool) -> Result<()> {
+        use windows::Win32::System::Com::*;
 
-pub fn report_error(message: &str) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_OK, MessageBoxW};
-    let text: Vec<_> = message.encode_utf16().chain([0]).collect();
-    unsafe {
-        if MessageBoxW(
-            std::ptr::null_mut(),
-            text.as_ptr(),
-            windows_sys::w!("Linc"),
-            MB_OK,
-        ) == 0
-        {
-            eprintln!("Linc: {message}");
+        unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+            let result = update_login_task(enabled);
+            CoUninitialize();
+            result
         }
-    }
-}
-
-pub fn set_launch_at_login(enabled: bool) -> Result<()> {
-    use windows::Win32::System::Com::*;
-
-    unsafe {
-        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-        let result = update_login_task(enabled);
-        CoUninitialize();
-        result
     }
 }
 
@@ -94,40 +73,50 @@ fn update_login_task(enabled: bool) -> Result<()> {
     }
 }
 
-pub fn apply_frame() {
-    use windows_sys::Win32::{
-        Foundation::HWND,
-        Graphics::Dwm::*,
-        System::Threading::GetCurrentThreadId,
-        UI::{Controls::MARGINS, WindowsAndMessaging::*},
-    };
-    unsafe extern "system" fn style(hwnd: HWND, _: isize) -> i32 {
-        unsafe {
-            if GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_APPWINDOW == 0 {
-                return 1;
-            }
-            let margins = MARGINS {
-                cxLeftWidth: 1,
-                cxRightWidth: 1,
-                cyTopHeight: 1,
-                cyBottomHeight: 1,
-            };
-            DwmExtendFrameIntoClientArea(hwnd, &margins);
-            for (attr, value) in [
-                (DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND),
-                (DWMWA_BORDER_COLOR, 0x00e1d5cb),
-            ] {
-                DwmSetWindowAttribute(
-                    hwnd,
-                    attr as u32,
-                    (&raw const value).cast(),
-                    size_of_val(&value) as u32,
-                );
-            }
-        }
-        0
+impl Platform for Native {
+    fn open(target: &OsStr) -> io::Result<()> {
+        Command::new("rundll32.exe")
+            .arg("url.dll,FileProtocolHandler")
+            .arg(target)
+            .spawn()
+            .map(|_| ())
     }
-    unsafe {
-        EnumThreadWindows(GetCurrentThreadId(), Some(style), 0);
+
+    fn apply_frame() {
+        use windows_sys::Win32::{
+            Foundation::HWND,
+            Graphics::Dwm::*,
+            System::Threading::GetCurrentThreadId,
+            UI::{Controls::MARGINS, WindowsAndMessaging::*},
+        };
+        unsafe extern "system" fn style(hwnd: HWND, _: isize) -> i32 {
+            unsafe {
+                if GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_APPWINDOW == 0 {
+                    return 1;
+                }
+                let margins = MARGINS {
+                    cxLeftWidth: 1,
+                    cxRightWidth: 1,
+                    cyTopHeight: 1,
+                    cyBottomHeight: 1,
+                };
+                DwmExtendFrameIntoClientArea(hwnd, &margins);
+                for (attr, value) in [
+                    (DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND),
+                    (DWMWA_BORDER_COLOR, 0x00e1d5cb),
+                ] {
+                    DwmSetWindowAttribute(
+                        hwnd,
+                        attr as u32,
+                        (&raw const value).cast(),
+                        size_of_val(&value) as u32,
+                    );
+                }
+            }
+            0
+        }
+        unsafe {
+            EnumThreadWindows(GetCurrentThreadId(), Some(style), 0);
+        }
     }
 }

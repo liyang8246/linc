@@ -1,10 +1,11 @@
 use anyhow::{Context, Result, ensure};
 use cpui::t;
-use linc_platform::config_dir;
+use linc_platform::{Native, Platform};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::{ErrorKind, Write},
+    path::PathBuf,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,8 +172,18 @@ pub struct Config {
 }
 
 impl Config {
+    pub fn dir() -> Result<PathBuf> {
+        let dir = Native::config_dir().context("configuration directory unavailable")?;
+        let name = if cfg!(target_os = "linux") {
+            "linc"
+        } else {
+            "Linc"
+        };
+        Ok(dir.join(name))
+    }
+
     pub fn load() -> Result<Self> {
-        let path = config_dir()?.join("config.json");
+        let path = Self::dir()?.join("config.json");
         let bytes = match fs::read(&path) {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Self::default()),
             result => result.with_context(|| format!("read {}", path.display()))?,
@@ -194,7 +205,7 @@ impl Config {
     }
 
     fn write_config(&self) -> Result<()> {
-        let dir = config_dir()?;
+        let dir = Self::dir()?;
         fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
         let path = dir.join("config.json");
         let tmp = dir.join(format!("config.{}.tmp", uuid::Uuid::new_v4()));

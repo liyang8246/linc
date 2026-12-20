@@ -15,6 +15,8 @@ anyhow = "1"
 base64 = "0.22"
 cpui = { version = "0.4", features = ["png", "i18n"] }
 cpui-desktop = "0.4"
+cpui-notify = "0.4"
+dirs = "6"
 easytier = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
 easytier-core = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
 embed-resource = "3.0"

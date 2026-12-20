@@ -2,6 +2,7 @@ use super::{EasyTier, Page};
 use crate::{engine, icons::lucide};
 use cpui::t;
 use cpui::{Color, Style, Theme, Ui};
+use linc_platform::{Native, Platform};
 
 pub(super) const PANEL: Color = Color::hex(0xf4f6f9);
 
@@ -42,7 +43,7 @@ fn rate_parts(bytes: u64) -> (String, &'static str) {
 impl EasyTier {
     pub(super) fn draw(&mut self, ui: &mut Ui<'_>) {
         static FRAME: std::sync::Once = std::sync::Once::new();
-        FRAME.call_once(linc_platform::apply_frame);
+        FRAME.call_once(Native::apply_frame);
         let t = ui.theme();
         let divider = Style::default().w_fill().h(1).bg(t.border.alpha(0.65));
         let mut action = None;

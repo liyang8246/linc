@@ -9,6 +9,7 @@ anyhow.workspace = true
 base64.workspace = true
 cpui.workspace = true
 cpui-desktop.workspace = true
+cpui-notify.workspace = true
 easytier.workspace = true
 easytier-core.workspace = true
 serde.workspace = true

@@ -151,7 +151,7 @@ impl App for EasyTier {
             match Engine::start(app.waker(), &self.config.settings) {
                 Ok(engine) => self.engine = Some(engine),
                 Err(e) => {
-                    linc_platform::report_error(&format!("{}: {e:#}", t!("engine-failed")));
+                    crate::report_error(e.context(t!("engine-failed").to_string()));
                     return app.quit();
                 }
             }

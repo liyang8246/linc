@@ -7,13 +7,26 @@ mod i18n;
 mod icons;
 
 use anyhow::{Context, Result};
+use cpui_notify::{Notification, Notifications, Waker};
 use std::process::ExitCode;
 
 const APP_ID: &str = "io.deeix.linc";
 
+fn report_error(error: anyhow::Error) {
+    eprintln!("Linc: {error:#}");
+    let notification = Notification::new("Linc")
+        .body(error.to_string())
+        .show_in_front(true);
+    if let Err(e) = Notifications::new("Linc", Waker::new(|| {}))
+        .and_then(|notifications| notifications.send("error", notification))
+    {
+        eprintln!("Linc: {e}");
+    }
+}
+
 fn main() -> ExitCode {
     if let Err(error) = run() {
-        linc_platform::report_error(&format!("{error:#}"));
+        report_error(error);
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

@@ -4,6 +4,7 @@ use crate::{config, engine, icons::lucide};
 use anyhow::{Context, Result};
 use cpui::t;
 use cpui::{Bitmap, Style, Ui};
+use linc_platform::{Native, Platform};
 
 pub(super) fn group(ui: &mut Ui<'_>, content: impl FnOnce(&mut Ui<'_>)) {
     let border = ui.theme().border;
@@ -62,7 +63,7 @@ fn version(ui: &mut Ui<'_>, label: impl std::fmt::Display, version: &str, hash: 
 }
 
 fn open(ui: &mut Ui<'_>, target: impl AsRef<std::ffi::OsStr>) {
-    if let Err(e) = linc_platform::open(target) {
+    if let Err(e) = Native::open(target.as_ref()) {
         super::failure(ui, format_args!("{}: {e}", t!("open-failed")));
     }
 }
@@ -75,7 +76,7 @@ fn apply_changes(applied: &mut config::Settings, new: &config::Settings) -> Resu
     }
     #[cfg(windows)]
     if new.launch != applied.launch {
-        linc_platform::set_launch_at_login(new.launch).with_context(|| t!("launch").to_string())?;
+        Native::set_launch_at_login(new.launch).with_context(|| t!("launch").to_string())?;
         applied.launch = new.launch;
     }
     Ok(())

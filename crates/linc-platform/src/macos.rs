@@ -1,12 +1,8 @@
-use anyhow::{Context, Result};
-use std::path::PathBuf;
+use crate::{Native, Platform};
+use std::{ffi::OsStr, io, process::Command};
 
-pub fn config_dir() -> Result<PathBuf> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_absolute())
-        .context("HOME must be an absolute path")?;
-    Ok(home.join("Library/Application Support/Linc"))
+impl Platform for Native {
+    fn open(target: &OsStr) -> io::Result<()> {
+        Command::new("open").arg(target).spawn().map(|_| ())
+    }
 }
-
-pub fn apply_frame() {}
