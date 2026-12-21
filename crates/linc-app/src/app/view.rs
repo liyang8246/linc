@@ -97,7 +97,7 @@ impl EasyTier {
                                 };
                                 if ui.with_theme(tab_theme, |ui| {
                                     let button = ui
-                                        .button(format_args!("{}\u{2004}", entry.net.name))
+                                        .button(format_args!("{}\u{2004}", entry.net.name()))
                                         .icon(dot);
                                     let tab =
                                         if active { button } else { button.ghost() }.response();

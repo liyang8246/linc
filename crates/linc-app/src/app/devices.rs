@@ -422,7 +422,7 @@ impl EasyTier {
         }
 
         let index = self.selected.min(self.config.networks.len() - 1);
-        let startup = self.config.networks[index].net.startup;
+        let startup = self.config.networks[index].net.meta.startup;
         let mut connect = false;
         let mut disconnect = false;
         let mut open_config = false;
@@ -441,9 +441,7 @@ impl EasyTier {
                 .rounded(12)
                 .children(|ui| {
                     ui.column().w(140).gap(4).children(|ui| {
-                        ui.text(entry.net.name.as_str())
-                            .text_size(16)
-                            .font_semibold();
+                        ui.text(entry.net.name()).text_size(16).font_semibold();
                         match &entry.status.state {
                             engine::State::Running => {
                                 let peers = &entry.status.peers;
@@ -489,7 +487,7 @@ impl EasyTier {
                     });
                     ui.spacer();
                     let connected = entry.status.state != engine::State::Stopped;
-                    match network_tools(ui, &mut entry.net.startup, connected) {
+                    match network_tools(ui, &mut entry.net.meta.startup, connected) {
                         ToolsAction::Config => open_config = true,
                         ToolsAction::Share => share = true,
                         ToolsAction::None => {}
@@ -533,9 +531,9 @@ impl EasyTier {
         if share {
             let network = &self.config.networks[index].net;
             let shared = SharedNetwork {
-                name: network.name.clone(),
-                secret: network.secret.clone(),
-                peers: network.peers.clone(),
+                name: network.name(),
+                secret: network.secret(),
+                peers: network.peers(),
             };
             let bytes = match serde_json::to_vec(&shared) {
                 Ok(bytes) => bytes,
@@ -551,9 +549,9 @@ impl EasyTier {
         if disconnect {
             self.disconnect(index);
         }
-        if startup != self.config.networks[index].net.startup {
-            if let Err(e) = self.config.save() {
-                self.config.networks[index].net.startup = startup;
+        if startup != self.config.networks[index].net.meta.startup {
+            if let Err(e) = self.config.networks[index].net.save() {
+                self.config.networks[index].net.meta.startup = startup;
                 return super::failure(ui, format_args!("{e:#}"));
             }
             super::success(

@@ -1,10 +1,9 @@
-use crate::config::{Config, Network, P2p, Settings};
+use crate::config::{Config, Network, Settings};
 use anyhow::{Context, Result, anyhow};
 use cpui::Waker;
 use cpui::t;
 use easytier::common::config::{
-    ConfigLoader as _, FileLoggerConfig, LoggingConfig, NetworkConfig, NetworkConfigExt,
-    NetworkingMethod, TomlConfigLoader,
+    ConfigLoader as _, FileLoggerConfig, FlagsPatch, LoggingConfig, TomlConfigLoader,
 };
 use easytier::instance::factory::native_instance_manager_with_runtime;
 use easytier::proto::api::{
@@ -61,15 +60,13 @@ pub struct Status {
 }
 
 enum Command {
-    Start(Network),
+    Start { id: Uuid, config: TomlConfigLoader },
     Stop(Uuid),
     Shutdown,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum NetworkError {
-    #[error("invalid network configuration")]
-    Config(#[source] anyhow::Error),
     #[error("connection failed")]
     Connect(#[source] anyhow::Error),
     #[error("failed to query network status")]
@@ -117,12 +114,12 @@ impl Engine {
     }
 
     pub fn start_network(&self, net: &Network, hostname: &str) -> Result<()> {
-        let mut net = net.clone();
-        if net.hostname.trim().is_empty() {
-            net.hostname = hostname.to_owned();
+        let config = net.clone_config()?;
+        if config.get_hostname().trim().is_empty() && !hostname.trim().is_empty() {
+            config.set_hostname(Some(hostname.trim().to_owned()));
         }
         self.commands
-            .send(Command::Start(net))
+            .send(Command::Start { id: net.id, config })
             .map_err(|_| anyhow!("EasyTier worker stopped"))
     }
 
@@ -208,17 +205,18 @@ fn run(
             POLL_RUNNING
         };
         match commands.recv_timeout(wait) {
-            Ok(Command::Start(net)) => {
-                let id = net.id;
+            Ok(Command::Start { id, config }) => {
                 let dev_name =
                     next_device_name(|name| tracked.values().any(|item| item.dev_name == name));
-                let start = easytier_config(&net, &dev_name)
-                    .map_err(NetworkError::Config)
-                    .and_then(|config| {
-                        manager
-                            .run_network_instance(config, ConfigFileControl::STATIC_CONFIG)
-                            .map_err(NetworkError::Connect)
-                    });
+                let start = (|| -> Result<(), NetworkError> {
+                    let mut patch = FlagsPatch::default();
+                    patch.dev_name = Some(dev_name.clone());
+                    config.patch_flags(patch);
+                    manager
+                        .run_network_instance(config, ConfigFileControl::STATIC_CONFIG)
+                        .map_err(NetworkError::Connect)?;
+                    Ok(())
+                })();
                 match start {
                     Ok(_) => {
                         tracked.insert(
@@ -405,55 +403,4 @@ fn plain_ip(ip: impl std::fmt::Display) -> String {
         ip.truncate(end);
     }
     ip
-}
-
-pub fn easytier_config(net: &Network, dev_name: &str) -> Result<TomlConfigLoader> {
-    anyhow::ensure!(net.advanced.mtu > 0, "invalid MTU");
-    let mut config = NetworkConfig {
-        instance_id: Some(net.id.to_string()),
-        network_name: Some(net.name.trim().to_string()),
-        network_secret: Some(net.secret.clone()),
-        dev_name: Some(dev_name.to_owned()),
-        ..Default::default()
-    };
-    let hostname = net.hostname.trim();
-    config.hostname = (!hostname.is_empty()).then(|| hostname.to_string());
-    config.dhcp = Some(true);
-    config.networking_method = Some(NetworkingMethod::Manual as i32);
-    config.peer_urls = net
-        .peers
-        .iter()
-        .map(|peer| peer.trim().to_string())
-        .filter(|peer| !peer.is_empty())
-        .collect();
-    config.disable_encryption = Some(!net.encrypted);
-    let advanced = &net.advanced;
-    let s = &advanced.switches;
-    config.latency_first = Some(s.latency_first);
-    config.enable_magic_dns = Some(s.magic_dns);
-    config.enable_udp_broadcast_relay = Some(s.udp_broadcast_relay);
-    config.bind_device = Some(s.bind_device);
-    config.disable_ipv6 = Some(s.disable_ipv6);
-    config.disable_upnp = Some(s.disable_upnp);
-    config.enable_kcp_proxy = Some(s.kcp_proxy);
-    config.enable_quic_proxy = Some(s.quic_proxy);
-    config.enable_exit_node = Some(s.exit_node);
-    config.multi_thread = Some(s.multi_thread);
-    config.disable_tcp_hole_punching = Some(s.disable_tcp_hole_punching);
-    config.disable_udp_hole_punching = Some(s.disable_udp_hole_punching);
-    config.disable_p2p = Some(advanced.p2p == P2p::Disabled);
-    config.p2p_only = Some(advanced.p2p == P2p::Only);
-    config.lazy_p2p = Some(advanced.p2p == P2p::Lazy);
-    config.mtu = Some(advanced.mtu.into());
-    config.proxy_cidrs = advanced.subnets.clone();
-    config.enable_manual_routes = Some(!advanced.routes.is_empty());
-    config.routes = advanced.routes.clone();
-    let toml = config.gen_config()?;
-    debug_assert_eq!(toml.get_flags().mtu, u32::from(net.advanced.mtu));
-    if let Some(protocol) = net.protocol.easytier() {
-        let mut flags = toml.get_flags();
-        flags.default_protocol = protocol.to_owned();
-        toml.set_flags(flags);
-    }
-    Ok(toml)
 }

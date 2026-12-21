@@ -99,8 +99,9 @@ impl EasyTier {
             .item(TrayItem::new("open", t!("open-window")))
             .separator();
         for entry in &self.config.networks {
+            let name = entry.net.name();
             menu = menu.item(
-                TrayItem::new(entry.net.id, &entry.net.name)
+                TrayItem::new(entry.net.id, &name)
                     .checked(entry.status.state == State::Running)
                     .disabled(entry.status.state == State::Starting),
             );
@@ -185,7 +186,7 @@ impl App for EasyTier {
                 }
             }
             for index in 0..self.config.networks.len() {
-                if self.config.networks[index].net.startup {
+                if self.config.networks[index].net.meta.startup {
                     self.connect(index);
                 }
             }
@@ -242,12 +243,11 @@ impl App for EasyTier {
             };
             let status = result.unwrap_or_else(|error| {
                 let message = match error {
-                    NetworkError::Config(_) => t!("invalid-network").to_string(),
                     NetworkError::Connect(e) => format!("{}: {e:#}", t!("connection-failed")),
                     NetworkError::Poll(e) => format!("{}: {e:#}", t!("status-failed")),
                     NetworkError::Stop(e) => format!("{}: {e:#}", t!("disconnect-failed")),
                 };
-                let message = format!("{} · {message}", entry.net.name);
+                let message = format!("{} · {message}", entry.net.name());
                 if !self.errors.contains(&message) {
                     self.errors.push(message);
                 }

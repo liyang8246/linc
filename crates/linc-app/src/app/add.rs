@@ -60,7 +60,6 @@ struct AddressDraft {
 
 impl Default for NetworkForm {
     fn default() -> Self {
-        let advanced = config::Advanced::default();
         Self {
             name: String::new(),
             password: String::new(),
@@ -73,11 +72,11 @@ impl Default for NetworkForm {
             protocol: config::Protocol::Auto,
             encrypted: true,
             advanced: false,
-            options: advanced.switches,
-            p2p: advanced.p2p,
+            options: config::Switches::default(),
+            p2p: config::P2p::Auto,
             subnets: AddressList::default(),
             routes: AddressList::default(),
-            mtu: advanced.mtu.to_string(),
+            mtu: "1380".into(),
         }
     }
 }
@@ -100,20 +99,21 @@ impl NetworkForm {
     }
 
     pub(super) fn from_network(net: &config::Network) -> Self {
+        let draft = net.draft();
         Self {
-            name: net.name.clone(),
-            password: net.secret.clone(),
-            node: net.hostname.clone(),
-            peers: AddressList::from_lines(&net.peers),
-            protocol: net.protocol,
-            startup: net.startup,
-            encrypted: net.encrypted,
+            name: draft.name,
+            password: draft.secret,
+            node: draft.hostname,
+            peers: AddressList::from_lines(&draft.peers),
+            protocol: draft.protocol,
+            startup: net.meta.startup,
+            encrypted: draft.encrypted,
             advanced: false,
-            options: net.advanced.switches.clone(),
-            p2p: net.advanced.p2p,
-            mtu: net.advanced.mtu.to_string(),
-            subnets: AddressList::from_lines(&net.advanced.subnets),
-            routes: AddressList::from_lines(&net.advanced.routes),
+            options: draft.switches,
+            p2p: draft.p2p,
+            mtu: draft.mtu.to_string(),
+            subnets: AddressList::from_lines(&draft.subnets),
+            routes: AddressList::from_lines(&draft.routes),
         }
     }
 
@@ -565,31 +565,41 @@ impl EasyTier {
                 let Ok(mtu @ 1..) = form.mtu.trim().parse::<u16>() else {
                     return super::failure(ui, t!("invalid-mtu"));
                 };
-                let net = config::Network {
-                    id: if editing {
-                        self.config.networks[index].net.id
-                    } else {
-                        uuid::Uuid::new_v4()
-                    },
+                let draft = config::NetworkDraft {
                     name: form.name.trim().to_string(),
                     secret: form.password.clone(),
                     hostname: form.node.trim().to_string(),
                     peers: form.peers.values(),
-                    startup: form.startup,
                     protocol: form.protocol,
                     encrypted: form.encrypted,
-                    advanced: config::Advanced {
-                        switches: form.options.clone(),
-                        mtu,
-                        p2p: form.p2p,
-                        subnets: form.subnets.values(),
-                        routes: form.routes.values(),
-                    },
+                    switches: form.options.clone(),
+                    p2p: form.p2p,
+                    mtu,
+                    subnets: form.subnets.values(),
+                    routes: form.routes.values(),
                 };
-                if engine::easytier_config(&net, "Linc").is_err() {
-                    return super::failure(ui, t!("invalid-network"));
+                let net = if editing {
+                    self.config.networks[index].net.with_draft(&draft)
+                } else {
+                    config::Network::new(
+                        uuid::Uuid::new_v4(),
+                        config::NetworkMeta {
+                            startup: form.startup,
+                        },
+                        &draft,
+                    )
+                };
+                match net {
+                    Ok(mut net) => {
+                        if editing {
+                            net.meta.startup = form.startup;
+                        }
+                        Some(net)
+                    }
+                    Err(_) => {
+                        return super::failure(ui, t!("invalid-network"));
+                    }
                 }
-                Some(net)
             } else {
                 None
             }
@@ -600,11 +610,10 @@ impl EasyTier {
                 if self.config.networks[index].status.state != engine::State::Stopped {
                     return super::failure(ui, t!("disconnect-first"));
                 }
-                let old = std::mem::replace(&mut self.config.networks[index].net, net);
-                if let Err(e) = self.config.save() {
-                    self.config.networks[index].net = old;
+                if let Err(e) = net.save() {
                     return super::failure(ui, format_args!("{e:#}"));
                 }
+                self.config.networks[index].net = net;
                 self.edit = NetworkForm::default();
                 self.refresh_tray();
                 self.page = Page::Devices;
@@ -623,11 +632,10 @@ impl EasyTier {
                 if self.config.networks[index].status.state != engine::State::Stopped {
                     return super::failure(ui, t!("disconnect-first"));
                 }
-                let removed = self.config.networks.remove(index);
-                if let Err(e) = self.config.save() {
-                    self.config.networks.insert(index, removed);
+                if let Err(e) = self.config.networks[index].net.delete() {
                     return super::failure(ui, format_args!("{e:#}"));
                 }
+                self.config.networks.remove(index);
                 self.edit = NetworkForm::default();
                 if self.selected >= self.config.networks.len() {
                     self.selected = self.config.networks.len().saturating_sub(1);
@@ -637,14 +645,13 @@ impl EasyTier {
                 super::success(ui, t!("network-deleted"));
             }
         } else if let Some(net) = submitted {
+            if let Err(e) = net.save() {
+                return super::failure(ui, format_args!("{e:#}"));
+            }
             self.config.networks.push(NetworkEntry {
                 net,
                 status: engine::Status::default(),
             });
-            if let Err(e) = self.config.save() {
-                self.config.networks.pop();
-                return super::failure(ui, format_args!("{e:#}"));
-            }
             self.add = NetworkForm::default();
             self.selected = self.config.networks.len() - 1;
             self.reveal_tab = true;

@@ -9,6 +9,7 @@ license.workspace = true
 linc-platform.workspace = true
 anyhow.workspace = true
 base64.workspace = true
+cidr.workspace = true
 cpui.workspace = true
 cpui-desktop.workspace = true
 cpui-notify.workspace = true
@@ -20,6 +21,7 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+toml.workspace = true
 uuid.workspace = true
 zeno.workspace = true
 
