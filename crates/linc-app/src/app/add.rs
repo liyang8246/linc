@@ -513,53 +513,60 @@ impl EasyTier {
                         form.advanced_settings(ui);
                     });
                 });
-                ui.row().w_fill().h(44).px(16).pb(10).gap(8).children(|ui| {
-                    if editing {
-                        let danger = Theme {
-                            secondary: theme::DANGER_BG,
-                            secondary_foreground: theme::DANGER_TEXT,
-                            ..ui.theme()
-                        };
-                        ask_delete = ui.with_theme(danger, |ui| {
-                            ui.button(t!("delete-network"))
-                                .icon(lucide!(TRASH, theme::DANGER_TEXT))
-                                .clicked()
-                        });
-                    }
-                    ui.spacer();
-                    if editing {
-                        if ui.button(t!("cancel")).outline().clicked() {
-                            self.page = Page::Devices;
+                divider(ui);
+                ui.row()
+                    .w_fill()
+                    .h(46)
+                    .px(16)
+                    .gap(8)
+                    .bg_surface()
+                    .children(|ui| {
+                        if editing {
+                            let danger = Theme {
+                                secondary: theme::DANGER_BG,
+                                secondary_foreground: theme::DANGER_TEXT,
+                                ..ui.theme()
+                            };
+                            ask_delete = ui.with_theme(danger, |ui| {
+                                ui.button(t!("delete-network"))
+                                    .icon(lucide!(TRASH, theme::DANGER_TEXT))
+                                    .clicked()
+                            });
                         }
-                    } else if ui
-                        .button(t!("import"))
-                        .icon(lucide!(CLIPBOARD))
-                        .outline()
-                        .clicked()
-                    {
-                        form.import_clipboard(ui);
-                    }
-                    submit = ui
-                        .button(if editing {
-                            t!("save")
-                        } else {
-                            t!("add-network")
-                        })
-                        .icon(if editing {
-                            lucide!(CHECK, theme::ON_ACCENT)
-                        } else {
-                            lucide!(PLUS, theme::ON_ACCENT)
-                        })
-                        .primary()
-                        .disabled(
-                            form.peers.draft.is_some()
-                                || form.routes.draft.is_some()
-                                || form.subnets.draft.is_some()
-                                || form.name.trim().is_empty()
-                                || form.peers.lines.trim().is_empty(),
-                        )
-                        .clicked();
-                });
+                        ui.spacer();
+                        if editing {
+                            if ui.button(t!("cancel")).outline().clicked() {
+                                self.page = Page::Devices;
+                            }
+                        } else if ui
+                            .button(t!("import"))
+                            .icon(lucide!(CLIPBOARD))
+                            .outline()
+                            .clicked()
+                        {
+                            form.import_clipboard(ui);
+                        }
+                        submit = ui
+                            .button(if editing {
+                                t!("save")
+                            } else {
+                                t!("add-network")
+                            })
+                            .icon(if editing {
+                                lucide!(CHECK, theme::ON_ACCENT)
+                            } else {
+                                lucide!(PLUS, theme::ON_ACCENT)
+                            })
+                            .primary()
+                            .disabled(
+                                form.peers.draft.is_some()
+                                    || form.routes.draft.is_some()
+                                    || form.subnets.draft.is_some()
+                                    || form.name.trim().is_empty()
+                                    || form.peers.lines.trim().is_empty(),
+                            )
+                            .clicked();
+                    });
             });
             if submit {
                 let Ok(mtu @ 1..) = form.mtu.trim().parse::<u16>() else {
