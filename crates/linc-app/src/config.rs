@@ -110,6 +110,7 @@ impl Default for Advanced {
             switches: Switches {
                 udp_broadcast_relay: true,
                 bind_device: true,
+                quic_proxy: true,
                 ..Default::default()
             },
             p2p: P2p::Auto,
