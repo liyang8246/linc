@@ -170,9 +170,9 @@ impl NetworkForm {
                 ),
                 (&mut s.exit_node, t!("exit-node"), t!("exit-hint")),
                 (
-                    &mut s.multi_thread,
-                    t!("multi-thread"),
-                    t!("multi-thread-hint"),
+                    &mut self.encrypted,
+                    t!("encryption"),
+                    t!("encryption-hint"),
                 ),
             ];
             for (row, pair) in switches.chunks_mut(2).enumerate() {
@@ -181,12 +181,12 @@ impl NetworkForm {
                 }
                 ui.row().w_fill().h(42).gap(28).children(|ui| {
                     for (checked, label, hint) in pair {
-                        ui.row().w_fill().children(|ui| {
-                            let text = ui.text(&*label).text_size(13).response();
-                            ui.tooltip(&text, &*hint);
+                        let (_, row) = ui.row().w_fill().children_with_response(|ui| {
+                            ui.text(&*label).text_size(13);
                             ui.spacer();
                             ui.switch(checked, "");
                         });
+                        ui.tooltip(&row, &*hint);
                     }
                 });
             }
@@ -515,18 +515,6 @@ impl EasyTier {
                             setting_row(ui, 42, lucide!(ROCKET), t!("startup"), |ui| {
                                 ui.switch(&mut form.startup, "");
                             });
-                            if editing {
-                                divider(ui);
-                                setting_row(
-                                    ui,
-                                    42,
-                                    lucide!(SHIELD_CHECK),
-                                    t!("encryption"),
-                                    |ui| {
-                                        ui.switch(&mut form.encrypted, "");
-                                    },
-                                );
-                            }
                         });
                         group(ui, |ui| form.peers.show(ui, AddressKind::Peer));
                         form.advanced_settings(ui);

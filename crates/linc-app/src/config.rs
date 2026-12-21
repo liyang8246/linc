@@ -97,7 +97,6 @@ pub struct Switches {
     pub kcp_proxy: bool,
     pub quic_proxy: bool,
     pub exit_node: bool,
-    pub multi_thread: bool,
     pub disable_tcp_hole_punching: bool,
     pub disable_udp_hole_punching: bool,
 }
@@ -114,7 +113,6 @@ impl Default for Switches {
             kcp_proxy: false,
             quic_proxy: true,
             exit_node: false,
-            multi_thread: true,
             disable_tcp_hole_punching: false,
             disable_udp_hole_punching: false,
         }
@@ -298,7 +296,6 @@ impl Network {
                 kcp_proxy: flags.enable_kcp_proxy,
                 quic_proxy: flags.enable_quic_proxy,
                 exit_node: flags.enable_exit_node,
-                multi_thread: flags.multi_thread,
                 disable_tcp_hole_punching: flags.disable_tcp_hole_punching,
                 disable_udp_hole_punching: flags.disable_udp_hole_punching,
             },
@@ -432,7 +429,6 @@ fn apply_draft(config: &TomlConfigLoader, draft: &NetworkDraft) -> Result<()> {
     flags.enable_kcp_proxy = draft.switches.kcp_proxy;
     flags.enable_quic_proxy = draft.switches.quic_proxy;
     flags.enable_exit_node = draft.switches.exit_node;
-    flags.multi_thread = draft.switches.multi_thread;
     flags.disable_tcp_hole_punching = draft.switches.disable_tcp_hole_punching;
     flags.disable_udp_hole_punching = draft.switches.disable_udp_hole_punching;
     flags.disable_p2p = draft.p2p == P2p::Disabled;
