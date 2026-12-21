@@ -3763,7 +3763,7 @@ dependencies = [
 
 [[package]]
 name = "linc-app"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3789,14 +3789,14 @@ dependencies = [
 
 [[package]]
 name = "linc-build"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "embed-resource",
 ]
 
 [[package]]
 name = "linc-platform"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "dirs 7.0.0",
