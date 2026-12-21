@@ -1,30 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-mod app;
-mod config;
-mod engine;
-mod i18n;
-mod icons;
-mod theme;
-mod update;
-
 use anyhow::{Context, Result};
-use cpui_notify::{Notification, Notifications, Waker};
+use linc_app::{APP_ID, app, config, i18n, report_error};
 use std::process::ExitCode;
-
-const APP_ID: &str = "io.deeix.linc";
-
-fn report_error(error: anyhow::Error) {
-    eprintln!("Linc: {error:#}");
-    let notification = Notification::new("Linc")
-        .body(error.to_string())
-        .show_in_front(true);
-    if let Err(e) = Notifications::new("Linc", Waker::new(|| {}))
-        .and_then(|notifications| notifications.send("error", notification))
-    {
-        eprintln!("Linc: {e}");
-    }
-}
 
 fn main() -> ExitCode {
     if let Err(error) = run() {

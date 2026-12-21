@@ -36,7 +36,7 @@ struct SharedNetwork {
 }
 
 #[derive(Clone, Copy, PartialEq, Hash)]
-enum Page {
+pub enum Page {
     Devices,
     Settings,
     Network,
@@ -44,7 +44,7 @@ enum Page {
 }
 
 pub struct EasyTier {
-    instance: SingleInstance,
+    instance: Option<SingleInstance>,
     tray: Option<Tray>,
     errors: Vec<String>,
     logo: Bitmap,
@@ -64,6 +64,20 @@ pub struct EasyTier {
 
 impl EasyTier {
     pub fn new(config: Config, instance: SingleInstance) -> Result<Self> {
+        Self::create(config, Some(instance), Page::Devices, 0)
+    }
+
+    pub fn preview(config: Config, page: Page, selected: usize) -> Result<Self> {
+        Self::create(config, None, page, selected)
+    }
+
+    fn create(
+        config: Config,
+        instance: Option<SingleInstance>,
+        page: Page,
+        selected: usize,
+    ) -> Result<Self> {
+        let reapply_frame = instance.is_some();
         Ok(Self {
             instance,
             tray: None,
@@ -73,11 +87,11 @@ impl EasyTier {
             edit: NetworkForm::default(),
             hostname: config.settings.hostname.clone(),
             config,
-            selected: 0,
+            selected,
             reveal_tab: false,
-            page: Page::Devices,
+            page,
             engine: None,
-            reapply_frame: true,
+            reapply_frame,
             update: None,
             update_rx: None,
             update_checked: false,
@@ -166,7 +180,9 @@ impl App for EasyTier {
         }
         let mut open = app.reopened();
         if self.engine.is_none() {
-            self.instance.wake_with(app.waker());
+            if let Some(instance) = &self.instance {
+                instance.wake_with(app.waker());
+            }
             match Tray::new(crate::APP_ID, &self.logo) {
                 Ok(tray) => {
                     tray.wake_with(app.waker());
@@ -194,11 +210,13 @@ impl App for EasyTier {
         } else if self.tray.is_none() && app.windows().is_empty() {
             return app.quit();
         }
-        for activation in self.instance.activations() {
-            if app.windows().is_empty() {
-                open = true;
-            } else {
-                app.focus_window_with_token(Window::MAIN, activation.activation_token());
+        if let Some(instance) = &self.instance {
+            for activation in instance.activations() {
+                if app.windows().is_empty() {
+                    open = true;
+                } else {
+                    app.focus_window_with_token(Window::MAIN, activation.activation_token());
+                }
             }
         }
         for event in self.tray.as_ref().map(Tray::events).into_iter().flatten() {

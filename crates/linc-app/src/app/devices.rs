@@ -345,7 +345,12 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             });
                             ui.row().w(signal_w).justify_center().children(|ui| {
                                 let (_, signal) = ui.stack().children_with_response(|ui| {
-                                    ui.image(lucide!(SIGNAL, theme::BORDER)).size(16, 16);
+                                    let empty = match level {
+                                        3 | 2 => lucide!(SIGNAL, theme::WARNING_BG),
+                                        0 | 1 => lucide!(SIGNAL, theme::DANGER_BG),
+                                        _ => lucide!(SIGNAL, theme::BORDER),
+                                    };
+                                    ui.image(empty).size(16, 16);
                                     ui.image(signal_icon(level)).size(16, 16);
                                 });
                                 match (latency, row.loss_percent) {

@@ -8,6 +8,7 @@ pub const ON_ACCENT: Color = Color::hex(0xffffff);
 pub const SELECTED: Color = Color::hex(0xe6efff);
 pub const SUCCESS: Color = Color::hex(0x059669);
 pub const WARNING: Color = Color::hex(0xd97706);
+pub const WARNING_BG: Color = Color::hex(0xfef3c7);
 pub const INACTIVE: Color = Color::hex(0x94a3b8);
 pub const DANGER: Color = Color::hex(0xdc2626);
 pub const DANGER_TEXT: Color = Color::hex(0xb91c1c);
