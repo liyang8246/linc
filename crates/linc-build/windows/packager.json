@@ -15,6 +15,7 @@
     "outDir": "../../../target/packages",
     "icons": ["logo.ico"],
     "binaries": [{"path": "linc", "main": true}],
+    "nsis": {"installMode": "perMachine"},
     "resources": [
       {"src": "third_party/x86_64/Packet.dll", "target": "Packet.dll"},
       {"src": "third_party/x86_64/wintun.dll", "target": "wintun.dll"},
@@ -37,6 +38,7 @@
     "outDir": "../../../target/packages",
     "icons": ["logo.ico"],
     "binaries": [{"path": "linc", "main": true}],
+    "nsis": {"installMode": "perMachine"},
     "resources": [
       {"src": "third_party/aarch64/Packet.dll", "target": "Packet.dll"},
       {"src": "third_party/aarch64/wintun.dll", "target": "wintun.dll"},
