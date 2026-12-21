@@ -219,15 +219,8 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
             .items_center()
             .gap(12)
             .children(|ui| {
-                ui.row()
-                    .p(14)
-                    .bg_surface()
-                    .rounded(30)
-                    .shadow_sm()
-                    .children(|ui| {
-                        ui.image(lucide!(UNPLUG, theme::TEXT_MUTED, 28))
-                            .size(28, 28);
-                    });
+                ui.image(lucide!(MONITOR_SMARTPHONE, theme::INACTIVE, 36))
+                    .size(36, 36);
                 ui.text(t!("empty")).text_size(13).muted();
             });
         return;
