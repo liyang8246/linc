@@ -164,6 +164,12 @@ impl NetworkForm {
                     t!("no-udp"),
                     t!("udp-hint"),
                 ),
+                (&mut s.exit_node, t!("exit-node"), t!("exit-hint")),
+                (
+                    &mut s.multi_thread,
+                    t!("multi-thread"),
+                    t!("multi-thread-hint"),
+                ),
             ];
             for (row, pair) in switches.chunks_mut(2).enumerate() {
                 if row > 0 {

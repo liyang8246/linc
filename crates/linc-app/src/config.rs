@@ -1,4 +1,4 @@
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use cpui::t;
 use linc_platform::{Native, Platform};
 use serde::{Deserialize, Serialize};
@@ -91,6 +91,8 @@ pub struct Switches {
     pub disable_upnp: bool,
     pub kcp_proxy: bool,
     pub quic_proxy: bool,
+    pub exit_node: bool,
+    pub multi_thread: bool,
     pub disable_tcp_hole_punching: bool,
     pub disable_udp_hole_punching: bool,
 }
@@ -111,6 +113,7 @@ impl Default for Advanced {
                 udp_broadcast_relay: true,
                 bind_device: true,
                 quic_proxy: true,
+                multi_thread: true,
                 ..Default::default()
             },
             p2p: P2p::Auto,
@@ -131,7 +134,6 @@ pub struct Network {
     pub startup: bool,
     pub protocol: Protocol,
     pub encrypted: bool,
-    #[serde(default)]
     pub advanced: Advanced,
 }
 
@@ -144,7 +146,6 @@ pub struct NetworkEntry {
 }
 
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(default)]
 pub struct Settings {
     pub language: crate::i18n::Language,
     pub hostname: String,
@@ -190,14 +191,13 @@ impl Config {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Self::default()),
             result => result.with_context(|| format!("read {}", path.display()))?,
         };
-        let config: Self =
-            serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
+        let Ok(config) = serde_json::from_slice::<Self>(&bytes) else {
+            return Ok(Self::default());
+        };
         let mut ids = std::collections::HashSet::new();
-        ensure!(
-            config.networks.iter().all(|entry| ids.insert(entry.net.id)),
-            "duplicate network ID in {}",
-            path.display()
-        );
+        if !config.networks.iter().all(|entry| ids.insert(entry.net.id)) {
+            return Ok(Self::default());
+        }
         Ok(config)
     }
 

@@ -437,6 +437,8 @@ pub fn easytier_config(net: &Network, dev_name: &str) -> Result<TomlConfigLoader
     config.disable_upnp = Some(s.disable_upnp);
     config.enable_kcp_proxy = Some(s.kcp_proxy);
     config.enable_quic_proxy = Some(s.quic_proxy);
+    config.enable_exit_node = Some(s.exit_node);
+    config.multi_thread = Some(s.multi_thread);
     config.disable_tcp_hole_punching = Some(s.disable_tcp_hole_punching);
     config.disable_udp_hole_punching = Some(s.disable_udp_hole_punching);
     config.disable_p2p = Some(advanced.p2p == P2p::Disabled);
