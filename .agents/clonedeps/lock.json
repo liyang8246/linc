@@ -7,15 +7,15 @@
   },
   {
     "name": "base64",
-    "resolvedVersion": "0.22.1",
+    "resolvedVersion": "0.23.1",
     "repoUrl": "https://github.com/marshallpierce/rust-base64.git",
-    "ref": "e14400697453bcc85997119b874bc03d9601d0af"
+    "ref": "069bf7067b949f5c0a92b6ceb82492920502f2c2"
   },
   {
     "name": "dirs",
-    "resolvedVersion": "6.0.0",
-    "repoUrl": "https://github.com/soc/dirs-rs.git",
-    "ref": "00511bdc252f491a72ac89f6d6a2463406266fb2"
+    "resolvedVersion": "7.0.0",
+    "repoUrl": "https://codeberg.org/dirs/dirs-rs.git",
+    "ref": "793c8a97bea55669a806499839abd7b1d844279f"
   },
   {
     "name": "easytier",
@@ -33,23 +33,23 @@
   },
   {
     "name": "cpui",
-    "resolvedVersion": "0.4.0",
+    "resolvedVersion": "0.4.3",
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
-    "ref": "e8edd7a956eecd9c3a9337678973c05d7eb5bd41",
+    "ref": "1ae45c625a4f63c00e7c4814a406711393dda7bc",
     "packagePath": "crates/cpui"
   },
   {
     "name": "cpui-desktop",
-    "resolvedVersion": "0.4.0",
+    "resolvedVersion": "0.4.3",
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
-    "ref": "e8edd7a956eecd9c3a9337678973c05d7eb5bd41",
+    "ref": "1ae45c625a4f63c00e7c4814a406711393dda7bc",
     "packagePath": "crates/cpui-desktop"
   },
   {
     "name": "cpui-notify",
-    "resolvedVersion": "0.4.0",
+    "resolvedVersion": "0.4.3",
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
-    "ref": "e8edd7a956eecd9c3a9337678973c05d7eb5bd41",
+    "ref": "1ae45c625a4f63c00e7c4814a406711393dda7bc",
     "packagePath": "crates/cpui-notify"
   },
   {

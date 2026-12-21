@@ -13,26 +13,26 @@ license = "LGPL-3.0-only"
 linc-build = { path = "crates/linc-build" }
 linc-platform = { path = "crates/linc-platform" }
 
-anyhow = "1"
-base64 = "0.22"
+anyhow = "1.0"
+base64 = "0.23"
 cidr = "0.3"
 cpui = { version = "0.4", features = ["png", "i18n"] }
 cpui-desktop = "0.4"
 cpui-notify = "0.4"
 cpui-render = "0.4"
-dirs = "6"
+dirs = "7.0"
 easytier = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
 easytier-core = { git = "https://github.com/EasyTier/EasyTier.git", rev = "0d9c52b169dc2112687ddefcf571cd01d383193c" }
 embed-resource = "3.0"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }
-semver = "1"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-thiserror = "2"
-tokio = { version = "1", features = ["full"] }
-toml = "1"
-uuid = { version = "1", features = ["v4", "serde"] }
-windows = { version = "0.101.0", features = [
+semver = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokio = { version = "1.55", features = ["full"] }
+toml = "1.2"
+uuid = { version = "1.29", features = ["v4", "serde"] }
+windows = { version = "0.101", features = [
     "Win32_System_Com",
     "Win32_System_Ole",
     "Win32_System_TaskScheduler",
