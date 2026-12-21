@@ -577,14 +577,6 @@ impl EasyTier {
                 self.config.networks[index].net.meta.startup = startup;
                 return super::failure(ui, format_args!("{e:#}"));
             }
-            super::success(
-                ui,
-                if startup {
-                    t!("startup-off")
-                } else {
-                    t!("startup-on")
-                },
-            );
         }
     }
 }
