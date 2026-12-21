@@ -12,7 +12,7 @@ pub(super) fn group(ui: &mut Ui<'_>, content: impl FnOnce(&mut Ui<'_>)) {
         .w_fill()
         .gap(0)
         .px(15)
-        .py(1)
+        .py(4)
         .bg_surface()
         .border(1, border)
         .rounded_lg()
@@ -35,7 +35,7 @@ fn setting(
     label: impl std::fmt::Display,
     control: impl FnOnce(&mut Ui<'_>),
 ) {
-    setting_row(ui, 39, icon, label, control);
+    setting_row(ui, 42, icon, label, control);
 }
 
 pub(super) fn setting_row(

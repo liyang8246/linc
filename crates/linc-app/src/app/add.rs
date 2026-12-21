@@ -175,7 +175,7 @@ impl NetworkForm {
                 if row > 0 {
                     divider(ui);
                 }
-                ui.row().w_fill().h(39).gap(28).children(|ui| {
+                ui.row().w_fill().h(42).gap(28).children(|ui| {
                     for (checked, label, hint) in pair {
                         ui.row().w_fill().children(|ui| {
                             let text = ui.text(&*label).text_size(13).response();
@@ -187,7 +187,7 @@ impl NetworkForm {
                 });
             }
             divider(ui);
-            setting_row(ui, 39, lucide!(NETWORK), t!("p2p"), |ui| {
+            setting_row(ui, 42, lucide!(NETWORK), t!("p2p"), |ui| {
                 let modes = [
                     (P2p::Auto, t!("auto")),
                     (P2p::Disabled, t!("disabled")),
@@ -197,12 +197,12 @@ impl NetworkForm {
                 ui.select(&mut self.p2p, &modes).w(130);
             });
             divider(ui);
-            setting_row(ui, 39, lucide!(WIFI), t!("protocol"), |ui| {
+            setting_row(ui, 42, lucide!(WIFI), t!("protocol"), |ui| {
                 ui.select(&mut self.protocol, &config::Protocol::choices())
                     .w(130);
             });
             divider(ui);
-            setting_row(ui, 39, lucide!(RULER), "MTU", |ui| {
+            setting_row(ui, 42, lucide!(RULER), "MTU", |ui| {
                 ui.text_input(&mut self.mtu).w(130);
             });
         });
@@ -473,34 +473,34 @@ impl EasyTier {
                     ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
                         ui.text(t!("general")).text_size(13);
                         group(ui, |ui| {
-                            setting_row(ui, 39, lucide!(NETWORK), t!("name"), |ui| {
+                            setting_row(ui, 42, lucide!(NETWORK), t!("name"), |ui| {
                                 ui.text_input(&mut form.name)
                                     .placeholder(t!("name-hint"))
                                     .max_length(32)
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(KEY_ROUND), t!("password"), |ui| {
+                            setting_row(ui, 42, lucide!(KEY_ROUND), t!("password"), |ui| {
                                 ui.text_input(&mut form.password)
                                     .password()
                                     .placeholder(t!("password-hint"))
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(MONITOR), t!("hostname"), |ui| {
+                            setting_row(ui, 42, lucide!(MONITOR), t!("hostname"), |ui| {
                                 ui.text_input(&mut form.node)
                                     .placeholder(t!("network-hostname-hint"))
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 39, lucide!(ROCKET), t!("startup"), |ui| {
+                            setting_row(ui, 42, lucide!(ROCKET), t!("startup"), |ui| {
                                 ui.switch(&mut form.startup, "");
                             });
                             if editing {
                                 divider(ui);
                                 setting_row(
                                     ui,
-                                    39,
+                                    42,
                                     lucide!(SHIELD_CHECK),
                                     t!("encryption"),
                                     |ui| {
