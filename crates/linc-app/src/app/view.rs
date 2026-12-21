@@ -43,8 +43,9 @@ fn rate_parts(bytes: u64) -> (String, &'static str) {
 
 impl EasyTier {
     pub(super) fn draw(&mut self, ui: &mut Ui<'_>) {
-        static FRAME: std::sync::Once = std::sync::Once::new();
-        FRAME.call_once(Native::apply_frame);
+        if std::mem::take(&mut self.reapply_frame) {
+            Native::apply_frame();
+        }
         let t = ui.theme();
         let divider = Style::default().w_fill().h(1).bg(t.border.alpha(0.65));
         let mut action = None;

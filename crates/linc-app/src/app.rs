@@ -56,6 +56,7 @@ pub struct EasyTier {
     reveal_tab: bool,
     page: Page,
     engine: Option<Engine>,
+    reapply_frame: bool,
     update: Option<crate::update::Update>,
     update_rx: Option<std::sync::mpsc::Receiver<Option<crate::update::Update>>>,
     update_checked: bool,
@@ -76,6 +77,7 @@ impl EasyTier {
             reveal_tab: false,
             page: Page::Devices,
             engine: None,
+            reapply_frame: true,
             update: None,
             update_rx: None,
             update_checked: false,
@@ -225,6 +227,7 @@ impl App for EasyTier {
         }
         if open {
             app.open_window(Window::MAIN, self.options());
+            self.reapply_frame = true;
         }
         let mut changed = false;
         let Some(engine) = &self.engine else { return };
