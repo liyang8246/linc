@@ -417,19 +417,22 @@ impl EasyTier {
                         ui.image(&self.logo).size(44, 44).alt("Linc");
                         ui.text("Linc").text_size(28).font_semibold();
                     });
-                    ui.row().gap(10).children(|ui| {
+                    ui.column().gap(10).items_center().children(|ui| {
                         if ui
                             .button(t!("add-network"))
                             .icon(lucide!(PLUS, theme::ON_ACCENT))
                             .primary()
+                            .w(140)
                             .clicked()
                         {
                             self.page = Page::Add;
                         }
+                        ui.text(t!("or")).text_size(13).muted();
                         if ui
                             .button(t!("import"))
                             .icon(lucide!(CLIPBOARD))
                             .outline()
+                            .w(140)
                             .clicked()
                         {
                             self.add.import_clipboard(ui);

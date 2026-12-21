@@ -107,6 +107,7 @@ encryption-hint = Encrypt traffic between peers; must match peers
 delete-network = Delete network
 cancel = Cancel
 import = Import from clipboard
+or = or
 save = Save
 delete-title = Delete network?
 delete = Delete

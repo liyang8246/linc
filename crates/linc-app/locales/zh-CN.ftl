@@ -107,6 +107,7 @@ encryption-hint = 对节点间流量加密，需与对端一致
 delete-network = 删除网络
 cancel = 取消
 import = 从剪贴板导入
+or = 或
 save = 保存
 delete-title = 删除网络？
 delete = 删除
