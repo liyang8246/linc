@@ -191,10 +191,14 @@ impl EasyTier {
             let (tx, rx) = self
                 .config
                 .networks
-                .get(self.selected)
+                .iter()
                 .filter(|entry| matches!(entry.status.state, engine::State::Running))
-                .map(|entry| (entry.status.tx_bps, entry.status.rx_bps))
-                .unwrap_or((0, 0));
+                .fold((0u64, 0u64), |(tx, rx), entry| {
+                    (
+                        tx.saturating_add(entry.status.tx_bps),
+                        rx.saturating_add(entry.status.rx_bps),
+                    )
+                });
             ui.row()
                 .w_fill()
                 .h(27)
