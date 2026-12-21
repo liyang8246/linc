@@ -20,6 +20,7 @@ pub(super) struct NetworkForm {
     options: config::Switches,
     p2p: P2p,
     subnets: AddressList,
+    exit_nodes: AddressList,
     routes: AddressList,
     mtu: String,
 }
@@ -41,6 +42,7 @@ const PEER_PROTOCOLS: [(&str, &str); 11] = [
 enum AddressKind {
     Peer,
     Subnet,
+    ExitNode,
     Route,
 }
 
@@ -75,6 +77,7 @@ impl Default for NetworkForm {
             options: config::Switches::default(),
             p2p: config::P2p::Auto,
             subnets: AddressList::default(),
+            exit_nodes: AddressList::default(),
             routes: AddressList::default(),
             mtu: "1380".into(),
         }
@@ -113,6 +116,7 @@ impl NetworkForm {
             p2p: draft.p2p,
             mtu: draft.mtu.to_string(),
             subnets: AddressList::from_lines(&draft.subnets),
+            exit_nodes: AddressList::from_lines(&draft.exit_nodes),
             routes: AddressList::from_lines(&draft.routes),
         }
     }
@@ -207,6 +211,7 @@ impl NetworkForm {
             });
         });
         group(ui, |ui| self.subnets.show(ui, AddressKind::Subnet));
+        group(ui, |ui| self.exit_nodes.show(ui, AddressKind::ExitNode));
         group(ui, |ui| self.routes.show(ui, AddressKind::Route));
     }
 }
@@ -245,7 +250,7 @@ impl AddressList {
         }
     }
 
-    fn confirm(&mut self, subnet: bool) {
+    fn confirm(&mut self, kind: AddressKind) {
         let Some(draft) = self.draft.take() else {
             return;
         };
@@ -254,9 +259,9 @@ impl AddressList {
         if !self.lines.is_empty() && !self.lines.ends_with('\n') {
             self.lines.push('\n');
         }
-        if subnet {
+        if matches!(kind, AddressKind::Subnet | AddressKind::Route) {
             self.lines.push_str(&format!("{address}/{}", draft.prefix));
-        } else if address.contains("://") {
+        } else if matches!(kind, AddressKind::ExitNode) || address.contains("://") {
             self.lines.push_str(address);
         } else if default_port.is_empty() {
             self.lines.push_str(&format!("{protocol}://{address}"));
@@ -266,10 +271,14 @@ impl AddressList {
             self.lines
                 .push_str(&format!("{protocol}://{host}:{}{path}", draft.port));
         }
+        if matches!(kind, AddressKind::ExitNode) {
+            debug_assert_eq!(self.lines.lines().last(), Some(address));
+        }
     }
 
     fn show(&mut self, ui: &mut Ui<'_>, kind: AddressKind) {
-        let subnet = !matches!(kind, AddressKind::Peer);
+        let subnet = matches!(kind, AddressKind::Subnet | AddressKind::Route);
+        let peer = matches!(kind, AddressKind::Peer);
         let (title, icon, item, add_label, remove_label, placeholder) = match kind {
             AddressKind::Route => (
                 t!("routes"),
@@ -286,6 +295,14 @@ impl AddressList {
                 t!("add-subnet"),
                 t!("remove-subnet"),
                 t!("cidr"),
+            ),
+            AddressKind::ExitNode => (
+                t!("exit-nodes"),
+                lucide!(CIRCLE_ARROW_UP_RIGHT_EXIT),
+                lucide!(SERVER),
+                t!("add-exit-node"),
+                t!("remove-exit-node"),
+                t!("exit-nodes-hint"),
             ),
             AddressKind::Peer => (
                 t!("peers"),
@@ -381,7 +398,7 @@ impl AddressList {
             };
             let old_port = draft.protocol.1;
             let options = PEER_PROTOCOLS.map(|p| (p, p.0));
-            if !subnet
+            if peer
                 && ui
                     .combobox(&mut draft.protocol, &options)
                     .w(106)
@@ -394,14 +411,14 @@ impl AddressList {
             let mut enter = ui
                 .text_input(&mut draft.host)
                 .w_fill()
-                .placeholder(if subnet {
-                    t!("subnet-hint")
-                } else {
-                    t!("host")
+                .placeholder(match kind {
+                    AddressKind::Peer => t!("host"),
+                    AddressKind::ExitNode => t!("ip"),
+                    AddressKind::Subnet | AddressKind::Route => t!("subnet-hint"),
                 })
                 .autofocus()
                 .submitted();
-            let needs_port = !subnet && !draft.protocol.1.is_empty() && !draft.host.contains("://");
+            let needs_port = peer && !draft.protocol.1.is_empty() && !draft.host.contains("://");
             if subnet {
                 ui.text("/").muted();
                 enter |= ui
@@ -418,17 +435,19 @@ impl AddressList {
                     .placeholder(t!("port"))
                     .submitted();
             }
-            let invalid = if subnet {
-                !matches!(
+            let invalid = match kind {
+                AddressKind::Subnet | AddressKind::Route => !matches!(
                     (
                         draft.host.trim().parse::<std::net::Ipv4Addr>(),
                         draft.prefix.parse::<u8>()
                     ),
                     (Ok(_), Ok(0..=32))
-                )
-            } else {
-                draft.host.trim().is_empty()
-                    || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)))
+                ),
+                AddressKind::ExitNode => draft.host.trim().parse::<std::net::IpAddr>().is_err(),
+                AddressKind::Peer => {
+                    draft.host.trim().is_empty()
+                        || (needs_port && !matches!(draft.port.parse::<u16>(), Ok(1..)))
+                }
             };
             let add = ui
                 .button(&add_label)
@@ -450,7 +469,7 @@ impl AddressList {
             {
                 self.draft = None;
             } else if !invalid && (enter || add) {
-                self.confirm(subnet);
+                self.confirm(kind);
             }
         });
     }
@@ -561,6 +580,7 @@ impl EasyTier {
                             .disabled(
                                 form.peers.draft.is_some()
                                     || form.routes.draft.is_some()
+                                    || form.exit_nodes.draft.is_some()
                                     || form.subnets.draft.is_some()
                                     || form.name.trim().is_empty()
                                     || form.peers.lines.trim().is_empty(),
@@ -583,6 +603,7 @@ impl EasyTier {
                     p2p: form.p2p,
                     mtu,
                     subnets: form.subnets.values(),
+                    exit_nodes: form.exit_nodes.values(),
                     routes: form.routes.values(),
                 };
                 let net = if editing {

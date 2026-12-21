@@ -133,6 +133,7 @@ pub struct NetworkDraft {
     pub p2p: P2p,
     pub mtu: u16,
     pub subnets: Vec<String>,
+    pub exit_nodes: Vec<String>,
     pub routes: Vec<String>,
 }
 
@@ -149,6 +150,7 @@ impl Default for NetworkDraft {
             p2p: P2p::Auto,
             mtu: 1380,
             subnets: Vec::new(),
+            exit_nodes: Vec::new(),
             routes: Vec::new(),
         }
     }
@@ -308,6 +310,12 @@ impl Network {
                 .iter()
                 .map(proxy_network_string)
                 .collect(),
+            exit_nodes: self
+                .config
+                .get_exit_nodes()
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
             routes: self
                 .config
                 .get_routes()
@@ -450,6 +458,20 @@ fn apply_draft(config: &TomlConfigLoader, draft: &NetworkDraft) -> Result<()> {
         for subnet in &subnets {
             add_proxy_network_to_config(subnet, config)?;
         }
+    }
+
+    let mut exit_nodes = Vec::new();
+    for address in &draft.exit_nodes {
+        let ip = address
+            .trim()
+            .parse::<std::net::IpAddr>()
+            .with_context(|| format!("invalid exit node: {address}"))?;
+        if !exit_nodes.contains(&ip) {
+            exit_nodes.push(ip);
+        }
+    }
+    if config.get_exit_nodes() != exit_nodes {
+        config.set_exit_nodes(exit_nodes);
     }
 
     let routes = draft
