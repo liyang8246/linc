@@ -108,6 +108,7 @@ impl Default for Advanced {
     fn default() -> Self {
         Self {
             switches: Switches {
+                udp_broadcast_relay: true,
                 bind_device: true,
                 ..Default::default()
             },
