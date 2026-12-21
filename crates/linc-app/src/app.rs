@@ -35,7 +35,7 @@ struct SharedNetwork {
     peers: Vec<String>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Hash)]
 enum Page {
     Devices,
     Settings,

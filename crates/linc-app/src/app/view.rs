@@ -169,23 +169,24 @@ impl EasyTier {
                     }
                 });
             divider(ui);
-            match self.page {
-                Page::Add | Page::Network => ui.with_theme(
-                    Theme {
-                        control_height: 30.,
-                        ..t
-                    },
-                    |ui| self.network_form(ui),
-                ),
-                Page::Settings => ui.with_theme(
-                    Theme {
-                        control_height: 30.,
-                        ..t
-                    },
-                    |ui| self.preferences(ui),
-                ),
-                Page::Devices => self.devices_page(ui),
+            let page = (self.page, self.selected);
+            if ui.local_mut(page, || true, std::mem::take) {
+                ui.animate(page, 0.);
             }
+            let shown = ui.animate(page, 1.);
+            let form = Theme {
+                control_height: 30.,
+                ..t
+            };
+            ui.column()
+                .fill()
+                .opacity(0.5 + 0.5 * shown)
+                .offset(0, 16. * (1. - shown))
+                .children(|ui| match self.page {
+                    Page::Add | Page::Network => ui.with_theme(form, |ui| self.network_form(ui)),
+                    Page::Settings => ui.with_theme(form, |ui| self.preferences(ui)),
+                    Page::Devices => self.devices_page(ui),
+                });
             divider(ui);
             let (tx, rx) = self
                 .config
