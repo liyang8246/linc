@@ -13,13 +13,20 @@ pub(super) fn group(ui: &mut Ui<'_>, content: impl FnOnce(&mut Ui<'_>)) {
         .gap(0)
         .px(15)
         .py(1)
+        .bg_surface()
         .border(1, border)
-        .rounded(10)
+        .rounded_lg()
+        .shadow_sm()
         .children(content);
 }
 
 pub(super) fn divider(ui: &mut Ui<'_>) {
-    ui.container(Style::default().w_fill().h(1).bg(ui.theme().border));
+    ui.container(
+        Style::default()
+            .w_fill()
+            .h(1)
+            .bg(ui.theme().border.alpha(0.65)),
+    );
 }
 
 fn setting(
@@ -87,7 +94,7 @@ impl EasyTier {
         let before = settings.clone();
         ui.scroll().w_fill().h_fill().children(|ui| {
             ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
-                ui.text(t!("general")).text_sm();
+                ui.text(t!("general")).text_size(13);
                 group(ui, |ui| {
                     setting(ui, lucide!(LANGUAGES), t!("language"), |ui| {
                         ui.select(
@@ -123,7 +130,7 @@ impl EasyTier {
                         ui.switch(&mut settings.silent, "");
                     });
                 });
-                ui.text(t!("easytier-settings")).text_sm();
+                ui.text(t!("easytier-settings")).text_size(13);
                 group(ui, |ui| {
                     setting(ui, lucide!(SCROLL_TEXT), t!("log-level"), |ui| {
                         ui.select(&mut settings.log_level, &config::LogLevel::choices())
@@ -162,7 +169,7 @@ impl EasyTier {
                         }
                     });
                 });
-                ui.text(t!("about")).text_sm();
+                ui.text(t!("about")).text_size(13);
                 group(ui, |ui| {
                     version(
                         ui,

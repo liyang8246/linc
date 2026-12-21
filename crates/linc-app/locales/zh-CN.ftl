@@ -143,7 +143,6 @@ speed = 网速
 details = 信息
 public = 公共
 device-details = 设备详情
-or = 或
 connected = 已连接
 starting = 连接中
 stopped = 未连接

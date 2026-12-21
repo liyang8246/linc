@@ -1,24 +1,14 @@
-use super::{EasyTier, Page};
-use crate::{engine, icons::lucide};
+use super::{EasyTier, Page, settings::divider};
+use crate::{engine, icons::lucide, theme};
 use cpui::t;
-use cpui::{Color, Style, Theme, Ui};
+use cpui::{Style, Theme, Ui};
 use linc_platform::{Native, Platform};
-
-pub(super) const PANEL: Color = Color::hex(0xf4f6f9);
 
 #[derive(Clone, Copy)]
 enum Action {
     Select(usize),
     Page(Page),
     Update,
-}
-
-pub(super) fn light_theme() -> Theme {
-    Theme {
-        border: Color::hex(0xe2e8f0),
-        muted_foreground: Color::hex(0x64748b),
-        ..Theme::light().with_accent(Color::hex(0x2563eb))
-    }
 }
 
 pub(super) fn format_rate(bytes: u64) -> String {
@@ -43,11 +33,10 @@ fn rate_parts(bytes: u64) -> (String, &'static str) {
 
 impl EasyTier {
     pub(super) fn draw(&mut self, ui: &mut Ui<'_>) {
-        if std::mem::take(&mut self.reapply_frame) {
-            Native::apply_frame();
-        }
         let t = ui.theme();
-        let divider = Style::default().w_fill().h(1).bg(t.border.alpha(0.65));
+        if std::mem::take(&mut self.reapply_frame) {
+            Native::apply_frame(theme::rgb8(t.border_strong));
+        }
         let mut action = None;
         ui.column().w_fill().h_fill().gap(0).children(|ui| {
             ui.row()
@@ -55,20 +44,18 @@ impl EasyTier {
                 .h(41)
                 .px(10)
                 .gap(4)
-                .bg(PANEL)
+                .bg_surface()
                 .drag_window()
                 .children(|ui| {
                     let bar = Theme {
-                        muted: Color::hex(0xdce3ed),
+                        secondary: theme::SELECTED,
+                        secondary_foreground: t.accent,
+                        foreground: t.secondary_foreground,
+                        control_height: 28.,
                         ..t
                     };
-                    let action_theme = Theme {
-                        secondary: Color::hex(0xe6efff),
-                        control_height: 28.,
-                        ..bar
-                    };
                     ui.row().pr(6).children(|ui| {
-                        ui.image(&self.logo).size(26, 26).alt("EasyTier");
+                        ui.image(&self.logo).size(26, 26).alt("Linc");
                     });
                     ui.scroll()
                         .flex_row()
@@ -80,17 +67,14 @@ impl EasyTier {
                         .children(|ui| {
                             for (index, entry) in self.config.networks.iter().enumerate() {
                                 let dot = match &entry.status.state {
-                                    engine::State::Running => lucide!(DOT, 0x10b981),
-                                    engine::State::Starting => lucide!(DOT, 0xf59e0b),
-                                    engine::State::Stopped => lucide!(DOT, 0x94a3b8),
+                                    engine::State::Running => lucide!(DOT, theme::SUCCESS),
+                                    engine::State::Starting => lucide!(DOT, theme::WARNING),
+                                    engine::State::Stopped => lucide!(DOT, theme::INACTIVE),
                                 };
                                 let active = self.selected == index
                                     && matches!(self.page, Page::Devices | Page::Network);
                                 let tab_theme = Theme {
-                                    secondary: Color::hex(0xdbeafe),
-                                    secondary_foreground: t.accent,
-                                    foreground: Color::hex(0x475569),
-                                    control_height: 24.,
+                                    control_height: 26.,
                                     spacing: 3.,
                                     font_size: 13.,
                                     ..bar
@@ -110,26 +94,28 @@ impl EasyTier {
                                     action = Some(Action::Select(index));
                                 }
                             }
-                            if ui.with_theme(action_theme, |ui| {
+                            if ui.with_theme(bar, |ui| {
                                 let add = ui
                                     .button(t!("add-network"))
                                     .icon_only()
                                     .tooltip(t!("add-network"));
                                 if self.page == Page::Add {
-                                    add.icon(lucide!(PLUS, 0x2563eb)).clicked()
+                                    add.icon(lucide!(PLUS, theme::ACCENT)).clicked()
                                 } else {
-                                    add.icon(lucide!(PLUS, 0x475569)).ghost().clicked()
+                                    add.icon(lucide!(PLUS, theme::TEXT_SECONDARY))
+                                        .ghost()
+                                        .clicked()
                                 }
                             }) {
                                 action = Some(Action::Page(Page::Add));
                             }
                         });
                     if let Some(update) = &self.update
-                        && ui.with_theme(action_theme, |ui| {
+                        && ui.with_theme(bar, |ui| {
                             ui.button(t!("update"))
                                 .icon_only()
                                 .tooltip(format_args!("{} {}", t!("update"), update.tag))
-                                .icon(lucide!(CIRCLE_ARROW_UP, 0x16a34a))
+                                .icon(lucide!(CIRCLE_ARROW_UP, theme::SUCCESS))
                                 .ghost()
                                 .clicked()
                         })
@@ -137,22 +123,24 @@ impl EasyTier {
                         action = Some(Action::Update);
                     }
                     let selected = self.page == Page::Settings;
-                    if ui.with_theme(action_theme, |ui| {
+                    if ui.with_theme(bar, |ui| {
                         let gear = ui
                             .button(t!("settings"))
                             .icon_only()
                             .tooltip(t!("settings"));
                         if selected {
-                            gear.icon(lucide!(SETTINGS, 0x2563eb)).clicked()
+                            gear.icon(lucide!(SETTINGS, theme::ACCENT)).clicked()
                         } else {
-                            gear.icon(lucide!(SETTINGS, 0x475569)).ghost().clicked()
+                            gear.icon(lucide!(SETTINGS, theme::TEXT_SECONDARY))
+                                .ghost()
+                                .clicked()
                         }
                     }) {
                         action = Some(Action::Page(Page::Settings));
                     }
                     if ui.with_theme(bar, |ui| {
                         ui.button(t!("minimize"))
-                            .icon(lucide!(MINUS, 0x000000))
+                            .icon(lucide!(MINUS, theme::TEXT_SECONDARY))
                             .icon_only()
                             .ghost()
                             .tooltip(t!("minimize"))
@@ -161,7 +149,7 @@ impl EasyTier {
                         ui.minimize_window();
                     }
                     let close = Theme {
-                        muted: Color::hex(0xfecaca),
+                        muted: theme::DANGER_BG_HOVER,
                         ..bar
                     };
                     let label = if self.tray.is_some() {
@@ -171,7 +159,7 @@ impl EasyTier {
                     };
                     if ui.with_theme(close, |ui| {
                         ui.button(&label)
-                            .icon(lucide!(X, 0x000000))
+                            .icon(lucide!(X, theme::TEXT_SECONDARY))
                             .icon_only()
                             .ghost()
                             .tooltip(&label)
@@ -180,7 +168,7 @@ impl EasyTier {
                         ui.close_window();
                     }
                 });
-            ui.container(divider);
+            divider(ui);
             match self.page {
                 Page::Add | Page::Network => ui.with_theme(
                     Theme {
@@ -198,7 +186,7 @@ impl EasyTier {
                 ),
                 Page::Devices => self.devices_page(ui),
             }
-            ui.container(divider);
+            divider(ui);
             let (tx, rx) = self
                 .config
                 .networks
@@ -211,7 +199,7 @@ impl EasyTier {
                 .h(27)
                 .px(12)
                 .gap(6)
-                .bg(PANEL)
+                .bg_surface()
                 .children(|ui| {
                     let rate = |ui: &mut Ui<'_>, bytes| {
                         let (value, unit) = rate_parts(bytes);
@@ -220,13 +208,18 @@ impl EasyTier {
                             ui.text(unit).text_size(12).muted();
                         });
                     };
-                    ui.image(lucide!(ARROW_UP_DOWN)).size(16, 16);
+                    ui.image(lucide!(ARROW_UP, theme::ACCENT))
+                        .size(14, 14)
+                        .alt(t!("upload"));
                     rate(ui, tx);
                     ui.container(Style::default().w(1).h(12).bg(t.border));
+                    ui.image(lucide!(ARROW_DOWN, theme::SUCCESS))
+                        .size(14, 14)
+                        .alt(t!("download"));
                     rate(ui, rx);
                     ui.spacer();
                     ui.text(format_args!(
-                        "Linc-v{} · EasyTier-v{}",
+                        "Linc v{} · EasyTier v{}",
                         env!("CARGO_PKG_VERSION"),
                         super::easytier_version()
                     ))

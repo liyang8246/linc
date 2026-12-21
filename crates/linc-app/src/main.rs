@@ -5,6 +5,7 @@ mod config;
 mod engine;
 mod i18n;
 mod icons;
+mod theme;
 mod update;
 
 use anyhow::{Context, Result};

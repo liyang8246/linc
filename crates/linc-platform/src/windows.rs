@@ -80,14 +80,14 @@ impl Platform for Native {
             .map(|_| ())
     }
 
-    fn apply_frame() {
+    fn apply_frame([r, g, b]: [u8; 3]) {
         use windows_sys::Win32::{
             Foundation::HWND,
             Graphics::Dwm::*,
             System::Threading::GetCurrentThreadId,
             UI::{Controls::MARGINS, WindowsAndMessaging::*},
         };
-        unsafe extern "system" fn style(hwnd: HWND, _: isize) -> i32 {
+        unsafe extern "system" fn style(hwnd: HWND, border: isize) -> i32 {
             unsafe {
                 if GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_APPWINDOW == 0 {
                     return 1;
@@ -101,7 +101,7 @@ impl Platform for Native {
                 DwmExtendFrameIntoClientArea(hwnd, &margins);
                 for (attr, value) in [
                     (DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND),
-                    (DWMWA_BORDER_COLOR, 0x00e1d5cb),
+                    (DWMWA_BORDER_COLOR, border as i32),
                 ] {
                     DwmSetWindowAttribute(
                         hwnd,
@@ -114,7 +114,8 @@ impl Platform for Native {
             0
         }
         unsafe {
-            EnumThreadWindows(GetCurrentThreadId(), Some(style), 0);
+            let border = u32::from_le_bytes([r, g, b, 0]);
+            EnumThreadWindows(GetCurrentThreadId(), Some(style), border as isize);
         }
     }
 }

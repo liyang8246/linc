@@ -1,11 +1,12 @@
-use super::{EasyTier, Page, SharedNetwork, view::PANEL};
+use super::{EasyTier, Page, SharedNetwork, settings::divider};
 use crate::{
     engine,
     icons::{lucide, signal_icon},
+    theme,
 };
 use base64::prelude::*;
 use cpui::t;
-use cpui::{Color, Style, Theme, Ui};
+use cpui::{Style, Theme, Ui};
 use easytier::proto::common::NatType;
 
 #[derive(Clone, Copy)]
@@ -36,12 +37,12 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
             ui.with_theme(
                 Theme {
                     foreground: t.accent,
-                    secondary: Color::hex(0xeff6ff),
+                    secondary: theme::SELECTED,
                     ..tools
                 },
                 |ui| {
                     let rocket = if *startup {
-                        lucide!(ROCKET, 0x2563eb)
+                        lucide!(ROCKET, theme::ACCENT)
                     } else {
                         lucide!(ROCKET)
                     };
@@ -145,12 +146,14 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                         } else {
                             p.protocols.clone()
                         };
-                        ui.badge(label).success().icon(lucide!(SPLINE, 0x059669));
+                        ui.badge(label)
+                            .success()
+                            .icon(lucide!(SPLINE, theme::SUCCESS));
                     }
                     Some(_) => {
                         ui.badge(t!("relay"))
                             .warning()
-                            .icon(lucide!(GRAPH_PATH, 0xd97706));
+                            .icon(lucide!(GRAPH_PATH, theme::WARNING));
                     }
                 }
                 if let Some(stun) = stun {
@@ -216,7 +219,15 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
             .items_center()
             .gap(12)
             .children(|ui| {
-                ui.image(lucide!(UNPLUG, 0x94a3b8, 34)).size(34, 34);
+                ui.row()
+                    .p(14)
+                    .bg_surface()
+                    .rounded(30)
+                    .shadow_sm()
+                    .children(|ui| {
+                        ui.image(lucide!(UNPLUG, theme::TEXT_MUTED, 28))
+                            .size(28, 28);
+                    });
                 ui.text(t!("empty")).text_size(13).muted();
             });
         return;
@@ -233,16 +244,18 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
         .w_fill()
         .h(40.0 + body_h)
         .gap(0)
+        .bg_surface()
         .border(1, t.border)
-        .rounded(12)
-        .overflow_hidden()
+        .rounded_lg()
+        .shadow_sm()
         .children(|ui| {
             ui.row()
                 .w_fill()
                 .px(16)
                 .gap(0)
                 .h(40)
-                .bg(PANEL)
+                .rounded_t_lg()
+                .bg(t.muted.alpha(0.5))
                 .children(|ui| {
                     ui.text(format_args!("{} · {count}", t!("devices")))
                         .w(name_w)
@@ -263,7 +276,8 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                     ui.spacer();
                     ui.text(t!("details")).text_size(12).muted();
                 });
-            ui.scroll().w_fill().h(body_h).gap(0).children(|ui| {
+            let body = ui.scroll().w_fill().h(body_h).gap(0).rounded_b_lg();
+            body.children(|ui| {
                 for peer in std::iter::once(None).chain(status.peers.iter().map(Some)) {
                     let (id, name, ip, icon) = match peer {
                         Some(p) => (
@@ -287,11 +301,12 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             lucide!(MONITOR),
                         ),
                     };
-                    ui.container(Style::default().w_fill().h(1).bg(t.border));
-                    ui.row().w_fill().h(row_h).px(16).gap(0).children(|ui| {
+                    divider(ui);
+                    let row = ui.row().w_fill().h(row_h).px(16).gap(0);
+                    row.hover(|s| s.bg(t.accent.alpha(0.04))).children(|ui| {
                         ui.row().w(name_w).gap(6).children(|ui| {
                             ui.image(icon).size(16, 16);
-                            ui.text(name).text_size(13);
+                            ui.text(name).text_size(13).truncate();
                             if peer.is_none() {
                                 ui.badge(t!("local")).primary();
                             } else if peer.is_some_and(|p| p.is_public) {
@@ -314,9 +329,9 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         });
                         if let Some(row) = peer {
                             let (symbol, label) = if row.route.cost <= 1 {
-                                (lucide!(SPLINE, 0x059669), t!("direct"))
+                                (lucide!(SPLINE, theme::SUCCESS), t!("direct"))
                             } else {
-                                (lucide!(GRAPH_PATH, 0xd97706), t!("relay"))
+                                (lucide!(GRAPH_PATH, theme::WARNING), t!("relay"))
                             };
                             ui.row().w(link_w).justify_center().children(|ui| {
                                 let (_, link) = ui.row().p(4).children_with_response(|ui| {
@@ -337,7 +352,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             });
                             ui.row().w(signal_w).justify_center().children(|ui| {
                                 let (_, signal) = ui.stack().children_with_response(|ui| {
-                                    ui.image(lucide!(SIGNAL, 0xe2e8f0)).size(16, 16);
+                                    ui.image(lucide!(SIGNAL, theme::BORDER)).size(16, 16);
                                     ui.image(signal_icon(level)).size(16, 16);
                                 });
                                 match (latency, row.loss_percent) {
@@ -365,6 +380,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         ui.text(super::view::format_rate(speed))
                             .w(speed_w)
                             .text_align(cpui::Align::Center)
+                            .tabular_nums(true)
                             .text_size(13);
                         ui.spacer();
                         ui.key((status.node.peer_id, id), |ui| {
@@ -392,32 +408,37 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
 impl EasyTier {
     pub(super) fn devices_page(&mut self, ui: &mut Ui<'_>) {
         if self.config.networks.is_empty() {
-            let border = ui.theme().border;
-            ui.column().w_fill().h_fill().p(10).gap(10).children(|ui| {
-                ui.column()
-                    .w_fill()
-                    .h_fill()
-                    .justify_center()
-                    .items_center()
-                    .gap(12)
-                    .border(1, border)
-                    .rounded(12)
-                    .children(|ui| {
+            ui.column()
+                .w_fill()
+                .h_fill()
+                .justify_center()
+                .items_center()
+                .gap(24)
+                .children(|ui| {
+                    ui.row().gap(10).children(|ui| {
+                        ui.image(&self.logo).size(44, 44).alt("Linc");
+                        ui.text("Linc").text_size(28).font_semibold();
+                    });
+                    ui.row().gap(10).children(|ui| {
                         if ui
                             .button(t!("add-network"))
-                            .icon(lucide!(PLUS, 0xffffff))
+                            .icon(lucide!(PLUS, theme::ON_ACCENT))
                             .primary()
                             .clicked()
                         {
                             self.page = Page::Add;
                         }
-                        ui.text(t!("or")).text_size(13).muted();
-                        if ui.button(t!("import")).outline().clicked() {
+                        if ui
+                            .button(t!("import"))
+                            .icon(lucide!(CLIPBOARD))
+                            .outline()
+                            .clicked()
+                        {
                             self.add.import_clipboard(ui);
                             self.page = Page::Add;
                         }
                     });
-            });
+                });
             return;
         }
 
@@ -436,17 +457,21 @@ impl EasyTier {
                 .h(72)
                 .px(16)
                 .gap(8)
-                .bg(PANEL)
-                .border(1, t.border.alpha(0.65))
-                .rounded(12)
+                .bg_surface()
+                .border(1, t.border)
+                .rounded_lg()
+                .shadow_sm()
                 .children(|ui| {
                     ui.column().w(140).gap(4).children(|ui| {
-                        ui.text(entry.net.name()).text_size(16).font_semibold();
+                        ui.text(entry.net.name())
+                            .text_size(16)
+                            .font_semibold()
+                            .truncate();
                         match &entry.status.state {
                             engine::State::Running => {
                                 let peers = &entry.status.peers;
                                 if let Some(ms) = peers.iter().filter_map(|p| p.latency_ms).min() {
-                                    ui.badge(format_args!("{} · {ms}ms", t!("connected")))
+                                    ui.badge(format_args!("{} · {ms} ms", t!("connected")))
                                         .success();
                                 } else {
                                     ui.badge(t!("connected")).success();
@@ -497,7 +522,7 @@ impl EasyTier {
                             if ui
                                 .button(t!("disconnect"))
                                 .primary()
-                                .icon(lucide!(POWER, 0xffffff))
+                                .icon(lucide!(POWER, theme::ON_ACCENT))
                                 .clicked()
                             {
                                 disconnect = true;
@@ -506,14 +531,14 @@ impl EasyTier {
                         engine::State::Starting => {
                             ui.button(t!("connecting"))
                                 .primary()
-                                .icon(lucide!(POWER, 0xffffff))
+                                .icon(lucide!(POWER, theme::ON_ACCENT))
                                 .disabled(true);
                         }
                         _ => {
                             if ui
                                 .button(t!("connect"))
                                 .primary()
-                                .icon(lucide!(POWER, 0xffffff))
+                                .icon(lucide!(POWER, theme::ON_ACCENT))
                                 .clicked()
                             {
                                 connect = true;

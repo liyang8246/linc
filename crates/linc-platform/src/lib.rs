@@ -18,5 +18,5 @@ pub trait Platform {
 
     fn open(target: &OsStr) -> io::Result<()>;
 
-    fn apply_frame() {}
+    fn apply_frame(_border: [u8; 3]) {}
 }

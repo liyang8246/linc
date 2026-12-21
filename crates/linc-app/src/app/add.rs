@@ -2,11 +2,11 @@ use super::{
     EasyTier, NetworkEntry, Page, SharedNetwork,
     settings::{divider, group, setting_row},
 };
-use crate::{config, engine, icons::lucide};
+use crate::{config, engine, icons::lucide, theme};
 use base64::prelude::*;
 use config::P2p;
 use cpui::t;
-use cpui::{Color, Style, Theme, Ui};
+use cpui::{Style, Theme, Ui};
 
 pub(super) struct NetworkForm {
     name: String,
@@ -231,7 +231,7 @@ impl AddressList {
     fn add_button(&mut self, ui: &mut Ui<'_>, label: impl std::fmt::Display) {
         if ui
             .button(label)
-            .icon(lucide!(PLUS, 0x2563eb))
+            .icon(lucide!(PLUS, theme::ACCENT))
             .link()
             .small()
             .clicked()
@@ -432,7 +432,7 @@ impl AddressList {
             };
             let add = ui
                 .button(&add_label)
-                .icon(lucide!(PLUS, 0x2563eb))
+                .icon(lucide!(PLUS, theme::ACCENT))
                 .icon_only()
                 .ghost()
                 .small()
@@ -471,7 +471,7 @@ impl EasyTier {
             ui.column().w_fill().h_fill().gap(0).children(|ui| {
                 ui.scroll().w_fill().h_fill().children(|ui| {
                     ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
-                        ui.text(t!("general")).text_sm();
+                        ui.text(t!("general")).text_size(13);
                         group(ui, |ui| {
                             setting_row(ui, 39, lucide!(NETWORK), t!("name"), |ui| {
                                 ui.text_input(&mut form.name)
@@ -515,14 +515,14 @@ impl EasyTier {
                 });
                 ui.row().w_fill().h(44).px(16).pb(10).gap(8).children(|ui| {
                     if editing {
-                        let soft_red = Theme {
-                            secondary: Color::hex(0xfee2e2),
-                            secondary_foreground: Color::hex(0xb91c1c),
+                        let danger = Theme {
+                            secondary: theme::DANGER_BG,
+                            secondary_foreground: theme::DANGER_TEXT,
                             ..ui.theme()
                         };
-                        ask_delete = ui.with_theme(soft_red, |ui| {
+                        ask_delete = ui.with_theme(danger, |ui| {
                             ui.button(t!("delete-network"))
-                                .icon(lucide!(TRASH, 0xb91c1c))
+                                .icon(lucide!(TRASH, theme::DANGER_TEXT))
                                 .clicked()
                         });
                     }
@@ -546,9 +546,9 @@ impl EasyTier {
                             t!("add-network")
                         })
                         .icon(if editing {
-                            lucide!(CHECK, 0xffffff)
+                            lucide!(CHECK, theme::ON_ACCENT)
                         } else {
-                            lucide!(PLUS, 0xffffff)
+                            lucide!(PLUS, theme::ON_ACCENT)
                         })
                         .primary()
                         .disabled(

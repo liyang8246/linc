@@ -143,7 +143,6 @@ speed = Speed
 details = Info
 public = Public
 device-details = Device details
-or = or
 connected = Connected
 starting = Connecting
 stopped = Disconnected

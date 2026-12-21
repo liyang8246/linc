@@ -89,7 +89,7 @@ impl EasyTier {
             .size(640, 480)
             .resizable(false)
             .decorations(false)
-            .theme(view::light_theme())
+            .theme(crate::theme::light())
             .icon(self.logo.clone())
     }
 
