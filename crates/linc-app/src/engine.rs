@@ -319,7 +319,7 @@ impl Tracked {
                 let name = public_name.unwrap_or(&route.hostname);
                 peers.push(Peer {
                     name: if name.is_empty() {
-                        format!("{} {}", t!("peer"), route.peer_id)
+                        format!("{} {}", t!("peer-fallback"), route.peer_id)
                     } else {
                         name.to_owned()
                     },

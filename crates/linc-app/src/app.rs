@@ -262,7 +262,7 @@ impl App for EasyTier {
             let status = result.unwrap_or_else(|error| {
                 let message = match error {
                     NetworkError::Connect(e) => format!("{}: {e:#}", t!("connection-failed")),
-                    NetworkError::Poll(e) => format!("{}: {e:#}", t!("status-failed")),
+                    NetworkError::Poll(e) => format!("{}: {e:#}", t!("network-status-failed")),
                     NetworkError::Stop(e) => format!("{}: {e:#}", t!("disconnect-failed")),
                 };
                 let message = format!("{} · {message}", entry.net.name());

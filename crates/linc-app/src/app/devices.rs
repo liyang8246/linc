@@ -46,21 +46,21 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
                     } else {
                         lucide!(ROCKET)
                     };
-                    ui.toggle(startup, t!("startup"))
+                    ui.toggle(startup, t!("connect-on-startup"))
                         .icon(rocket)
                         .icon_only()
-                        .tooltip(t!("startup"));
+                        .tooltip(t!("connect-on-startup"));
                 },
             );
             ui.with_theme(tools, |ui| {
                 if !connected {
                     ui.container(Style::default().w(1).h(30).bg(t.border));
                     if ui
-                        .button(t!("configure"))
+                        .button(t!("network-settings"))
                         .icon(lucide!(SETTINGS_2))
                         .icon_only()
                         .ghost()
-                        .tooltip(t!("configure"))
+                        .tooltip(t!("network-settings"))
                         .clicked()
                     {
                         action = ToolsAction::Config;
@@ -68,11 +68,11 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
                 }
                 ui.container(Style::default().w(1).h(30).bg(t.border));
                 if ui
-                    .button(t!("share"))
+                    .button(t!("share-network"))
                     .icon(lucide!(SHARE_2))
                     .icon_only()
                     .ghost()
-                    .tooltip(t!("share"))
+                    .tooltip(t!("share-network"))
                     .clicked()
                 {
                     action = ToolsAction::Share;
@@ -127,18 +127,18 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
     };
     ui.description_list().children(|list| {
         if let Some(ip) = ip {
-            list.item(t!("ipv4")).text(ip);
+            list.item(t!("virtual-ipv4")).text(ip);
         }
         if let Some(p) = peer
             && !p.route.proxy_cidrs.is_empty()
         {
-            list.item(t!("proxy")).text(p.route.proxy_cidrs.join("\n"));
+            list.item(t!("proxied-subnets")).text(p.route.proxy_cidrs.join("\n"));
         }
         list.item(t!("link")).children(|ui| {
             ui.row().items_center().gap(6).children(|ui| {
                 match peer {
                     None => {
-                        ui.badge(t!("local")).primary();
+                        ui.badge(t!("local-device")).primary();
                     }
                     Some(p) if p.route.cost == 1 => {
                         let label = if p.protocols.is_empty() {
@@ -159,34 +159,34 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                 if let Some(stun) = stun {
                     ui.badge(match stun.udp_nat_type() {
                         NatType::Unknown => t!("nat-unknown"),
-                        NatType::OpenInternet => t!("public-ip"),
-                        NatType::NoPat => t!("no-pat"),
-                        NatType::FullCone => t!("cone"),
-                        NatType::Restricted => t!("restricted"),
-                        NatType::PortRestricted => t!("port-restricted"),
-                        NatType::Symmetric => t!("symmetric"),
-                        NatType::SymUdpFirewall => t!("firewall"),
-                        NatType::SymmetricEasyInc => t!("inc"),
-                        NatType::SymmetricEasyDec => t!("dec"),
+                        NatType::OpenInternet => t!("nat-public-ip"),
+                        NatType::NoPat => t!("nat-no-pat"),
+                        NatType::FullCone => t!("nat-full-cone"),
+                        NatType::Restricted => t!("nat-address-restricted"),
+                        NatType::PortRestricted => t!("nat-port-restricted"),
+                        NatType::Symmetric => t!("nat-symmetric"),
+                        NatType::SymUdpFirewall => t!("nat-symmetric-firewall"),
+                        NatType::SymmetricEasyInc => t!("nat-symmetric-inc"),
+                        NatType::SymmetricEasyDec => t!("nat-symmetric-dec"),
                     });
                 }
             });
         });
         if let Some(p) = peer {
             if p.route.cost > 1 {
-                list.item(t!("hop"))
+                list.item(t!("next-hop"))
                     .text(next_hop_name(status, p.route.next_hop_peer_id));
             }
             let latency = latency_ms(p);
             if latency.is_some() || p.loss_percent.is_some() {
-                list.item(t!("quality")).children(|ui| {
+                list.item(t!("connection-quality")).children(|ui| {
                     ui.row().gap(10).children(|ui| {
                         if let Some(ms) = latency {
                             ui.text(format_args!("{} {ms} ms", t!("latency")))
                                 .text_size(13);
                         }
                         if let Some(loss) = p.loss_percent {
-                            ui.text(format_args!("{} {loss}%", t!("loss")))
+                            ui.text(format_args!("{} {loss}%", t!("packet-loss")))
                                 .text_size(13);
                         }
                     });
@@ -205,7 +205,7 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
                 }
             }
         }
-        list.item(t!("core")).text(version);
+        list.item(t!("core-version")).text(version);
     });
 }
 
@@ -221,7 +221,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
             .children(|ui| {
                 ui.image(lucide!(MONITOR_SMARTPHONE, theme::INACTIVE, 36))
                     .size(36, 36);
-                ui.text(t!("empty")).text_size(13).muted();
+                ui.text(t!("devices-empty")).text_size(13).muted();
             });
         return;
     }
@@ -255,10 +255,10 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         .text_size(12)
                         .muted();
                     for (label, width) in [
-                        (t!("ip"), ip_w),
+                        (t!("virtual-ip"), ip_w),
                         (t!("link-type"), link_w),
                         (t!("signal"), signal_w),
-                        (t!("speed"), speed_w),
+                        (t!("network-speed"), speed_w),
                     ] {
                         ui.text(label)
                             .w(width)
@@ -286,7 +286,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                         None => (
                             status.node.peer_id,
                             if status.node.hostname.is_empty() {
-                                t!("local").to_string()
+                                t!("local-device").to_string()
                             } else {
                                 status.node.hostname.clone()
                             },
@@ -301,9 +301,9 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             ui.image(icon).size(16, 16);
                             ui.text(name).text_size(13).truncate();
                             if peer.is_none() {
-                                ui.badge(t!("local")).primary();
+                                ui.badge(t!("local-device")).primary();
                             } else if peer.is_some_and(|p| p.is_public) {
-                                ui.badge(t!("public"));
+                                ui.badge(t!("public-peer"));
                             }
                         });
                         ui.row().w(ip_w).justify_center().children(|ui| {
@@ -429,7 +429,7 @@ impl EasyTier {
                         }
                         ui.text(t!("or")).text_size(13).muted();
                         if ui
-                            .button(t!("import"))
+                            .button(t!("import-clipboard"))
                             .icon(lucide!(CLIPBOARD))
                             .outline()
                             .w(140)
@@ -499,7 +499,7 @@ impl EasyTier {
                             if ui
                                 .button("")
                                 .icon(lucide!(COPY))
-                                .aria_label(t!("copy"))
+                                .aria_label(t!("copy-ip"))
                                 .ghost()
                                 .small()
                                 .disabled(ip.is_none())
@@ -563,10 +563,10 @@ impl EasyTier {
             };
             let bytes = match serde_json::to_vec(&shared) {
                 Ok(bytes) => bytes,
-                Err(e) => return super::failure(ui, format_args!("{}: {e}", t!("share-failed"))),
+                Err(e) => return super::failure(ui, format_args!("{}: {e}", t!("share-config-failed"))),
             };
             ui.copy_text(BASE64_STANDARD.encode(bytes));
-            super::success(ui, t!("share-copied"));
+            super::success(ui, t!("share-config-copied"));
         }
         if connect {
             self.connect(index);

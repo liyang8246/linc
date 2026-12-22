@@ -82,7 +82,7 @@ fn apply_changes(applied: &mut config::Settings, new: &config::Settings) -> Resu
         applied.log_level = new.log_level;
     }
     if new.launch != applied.launch {
-        Native::set_launch_at_login(new.launch).with_context(|| t!("launch").to_string())?;
+        Native::set_launch_at_login(new.launch).with_context(|| t!("launch-at-login").to_string())?;
         applied.launch = new.launch;
     }
     Ok(())
@@ -94,15 +94,17 @@ impl EasyTier {
         let before = settings.clone();
         ui.scroll().w_fill().h_fill().children(|ui| {
             ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
-                ui.text(t!("general")).text_size(13);
+                ui.text(t!("general-settings")).text_size(13);
                 group(ui, |ui| {
                     setting(ui, lucide!(LANGUAGES), t!("language"), |ui| {
                         ui.select(
                             &mut settings.language,
                             &[
-                                (Language::System, t!("system").to_string()),
+                                (Language::System, t!("follow-system").to_string()),
                                 (Language::ZhCn, "简体中文".to_owned()),
                                 (Language::EnUs, "English".to_owned()),
+                                (Language::JaJp, "日本語".to_owned()),
+                                (Language::KoKr, "한국어".to_owned()),
                             ],
                         )
                         .w(164);
@@ -121,12 +123,12 @@ impl EasyTier {
                     #[cfg(windows)]
                     {
                         divider(ui);
-                        setting(ui, lucide!(ROCKET), t!("launch"), |ui| {
+                        setting(ui, lucide!(ROCKET), t!("launch-at-login"), |ui| {
                             ui.switch(&mut settings.launch, "");
                         });
                     }
                     divider(ui);
-                    setting(ui, lucide!(MOON), t!("silent"), |ui| {
+                    setting(ui, lucide!(MOON), t!("silent-start"), |ui| {
                         ui.switch(&mut settings.silent, "");
                     });
                 });
@@ -137,7 +139,7 @@ impl EasyTier {
                             .w(164);
                     });
                     divider(ui);
-                    setting(ui, lucide!(FILES), t!("log-count"), |ui| {
+                    setting(ui, lucide!(FILES), t!("log-files-to-keep"), |ui| {
                         ui.select(
                             &mut settings.log_count,
                             &[
@@ -216,8 +218,8 @@ impl EasyTier {
             .confirmed()
         {
             match engine::clear_logs() {
-                Ok(()) => super::success(ui, t!("cleared")),
-                Err(e) => super::failure(ui, format_args!("{}: {e:#}", t!("clear-failed"))),
+                Ok(()) => super::success(ui, t!("logs-cleared")),
+                Err(e) => super::failure(ui, format_args!("{}: {e:#}", t!("clear-logs-failed"))),
             }
         }
         if self.config.settings != before {
@@ -227,7 +229,7 @@ impl EasyTier {
             {
                 super::failure(ui, format_args!("{e:#}"));
                 if let Err(e) = apply_changes(&mut applied, &before) {
-                    super::failure(ui, format_args!("{}: {e:#}", t!("rollback-failed")));
+                    super::failure(ui, format_args!("{}: {e:#}", t!("settings-rollback-failed")));
                 }
                 self.hostname = before.hostname.clone();
                 self.config.settings = before;

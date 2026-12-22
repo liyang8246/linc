@@ -9,6 +9,8 @@ pub enum Language {
     System,
     ZhCn,
     EnUs,
+    JaJp,
+    KoKr,
 }
 
 impl Language {
@@ -33,6 +35,8 @@ impl Language {
             Self::System => None,
             Self::ZhCn => Some("zh-CN"),
             Self::EnUs => Some("en-US"),
+            Self::JaJp => Some("ja-JP"),
+            Self::KoKr => Some("ko-KR"),
         }
     }
 }
@@ -41,4 +45,6 @@ pub fn translations() -> Translations {
     Translations::new()
         .add("en-US", include_str!("../locales/en-US.ftl"))
         .add("zh-CN", include_str!("../locales/zh-CN.ftl"))
+        .add("ja-JP", include_str!("../locales/ja-JP.ftl"))
+        .add("ko-KR", include_str!("../locales/ko-KR.ftl"))
 }

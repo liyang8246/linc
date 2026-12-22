@@ -128,7 +128,7 @@ impl NetworkForm {
             lucide!(CHEVRON_RIGHT)
         };
         if ui
-            .button(t!("advanced"))
+            .button(t!("advanced-settings"))
             .icon(arrow)
             .small()
             .ghost()
@@ -145,30 +145,30 @@ impl NetworkForm {
                 (
                     &mut s.latency_first,
                     t!("latency-first"),
-                    t!("latency-hint"),
+                    t!("latency-first-hint"),
                 ),
-                (&mut s.magic_dns, t!("magic-dns"), t!("dns-hint")),
+                (&mut s.magic_dns, t!("magic-dns"), t!("magic-dns-hint")),
                 (
                     &mut s.udp_broadcast_relay,
                     t!("relay-udp"),
-                    t!("relay-hint"),
+                    t!("relay-udp-hint"),
                 ),
-                (&mut s.bind_device, t!("physical"), t!("physical-hint")),
-                (&mut s.disable_ipv6, t!("no-ipv6"), t!("ipv6-hint")),
-                (&mut s.disable_upnp, t!("no-upnp"), t!("upnp-hint")),
-                (&mut s.kcp_proxy, t!("kcp"), t!("kcp-hint")),
-                (&mut s.quic_proxy, t!("quic"), t!("quic-hint")),
+                (&mut s.bind_device, t!("physical-adapters-only"), t!("physical-adapters-only-hint")),
+                (&mut s.disable_ipv6, t!("no-ipv6"), t!("no-ipv6-hint")),
+                (&mut s.disable_upnp, t!("no-upnp"), t!("no-upnp-hint")),
+                (&mut s.kcp_proxy, t!("kcp-proxy"), t!("kcp-proxy-hint")),
+                (&mut s.quic_proxy, t!("quic-proxy"), t!("quic-proxy-hint")),
                 (
                     &mut s.disable_tcp_hole_punching,
                     t!("no-tcp"),
-                    t!("tcp-hint"),
+                    t!("no-tcp-hint"),
                 ),
                 (
                     &mut s.disable_udp_hole_punching,
                     t!("no-udp"),
-                    t!("udp-hint"),
+                    t!("no-udp-hint"),
                 ),
-                (&mut s.exit_node, t!("exit-node"), t!("exit-hint")),
+                (&mut s.exit_node, t!("exit-node"), t!("exit-node-hint")),
                 (
                     &mut self.encrypted,
                     t!("encryption"),
@@ -191,17 +191,17 @@ impl NetworkForm {
                 });
             }
             divider(ui);
-            setting_row(ui, 42, lucide!(NETWORK), t!("p2p"), |ui| {
+            setting_row(ui, 42, lucide!(NETWORK), t!("p2p-mode"), |ui| {
                 let modes = [
                     (P2p::Auto, t!("auto")),
-                    (P2p::Disabled, t!("disabled")),
-                    (P2p::Only, t!("only")),
-                    (P2p::Lazy, t!("lazy")),
+                    (P2p::Disabled, t!("p2p-disabled")),
+                    (P2p::Only, t!("p2p-only")),
+                    (P2p::Lazy, t!("p2p-lazy")),
                 ];
                 ui.select(&mut self.p2p, &modes).w(130);
             });
             divider(ui);
-            setting_row(ui, 42, lucide!(WIFI), t!("protocol"), |ui| {
+            setting_row(ui, 42, lucide!(WIFI), t!("preferred-protocol"), |ui| {
                 ui.select(&mut self.protocol, &config::Protocol::choices())
                     .w(130);
             });
@@ -281,20 +281,20 @@ impl AddressList {
         let peer = matches!(kind, AddressKind::Peer);
         let (title, icon, item, add_label, remove_label, placeholder) = match kind {
             AddressKind::Route => (
-                t!("routes"),
+                t!("custom-routes"),
                 lucide!(SIGNPOST),
                 lucide!(ROUTE),
                 t!("add-route"),
                 t!("remove-route"),
-                t!("cidr"),
+                t!("cidr-hint"),
             ),
             AddressKind::Subnet => (
-                t!("subnets"),
+                t!("subnet-proxy"),
                 lucide!(ROUTE),
                 lucide!(NETWORK),
                 t!("add-subnet"),
                 t!("remove-subnet"),
-                t!("cidr"),
+                t!("cidr-hint"),
             ),
             AddressKind::ExitNode => (
                 t!("exit-nodes"),
@@ -305,12 +305,12 @@ impl AddressList {
                 t!("exit-nodes-hint"),
             ),
             AddressKind::Peer => (
-                t!("peers"),
+                t!("initial-peers"),
                 lucide!(GLOBE),
                 lucide!(PLUG),
                 t!("add-peer"),
                 t!("remove-peer"),
-                t!("peer-hint"),
+                t!("initial-peers-hint"),
             ),
         };
         let count = self.lines.lines().filter(|s| !s.trim().is_empty()).count();
@@ -327,7 +327,7 @@ impl AddressList {
             if self.draft.is_some() {
                 return;
             }
-            let action = if self.editing { t!("done") } else { t!("bulk") };
+            let action = if self.editing { t!("bulk-done") } else { t!("bulk-edit") };
             if ui.button(action).small().link().clicked() {
                 self.editing = !self.editing;
             }
@@ -412,8 +412,8 @@ impl AddressList {
                 .text_input(&mut draft.host)
                 .w_fill()
                 .placeholder(match kind {
-                    AddressKind::Peer => t!("host"),
-                    AddressKind::ExitNode => t!("ip"),
+                    AddressKind::Peer => t!("peer-host"),
+                    AddressKind::ExitNode => t!("virtual-ip"),
                     AddressKind::Subnet | AddressKind::Route => t!("subnet-hint"),
                 })
                 .autofocus()
@@ -425,14 +425,14 @@ impl AddressList {
                     .text_input(&mut draft.prefix)
                     .w(80)
                     .max_length(3)
-                    .placeholder(t!("prefix"))
+                    .placeholder(t!("subnet-prefix"))
                     .submitted();
             } else if needs_port {
                 enter |= ui
                     .text_input(&mut draft.port)
                     .w(80)
                     .max_length(5)
-                    .placeholder(t!("port"))
+                    .placeholder(t!("peer-port"))
                     .submitted();
             }
             let invalid = match kind {
@@ -490,19 +490,19 @@ impl EasyTier {
             ui.column().w_fill().h_fill().gap(0).children(|ui| {
                 ui.scroll().w_fill().h_fill().children(|ui| {
                     ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
-                        ui.text(t!("general")).text_size(13);
+                        ui.text(t!("general-settings")).text_size(13);
                         group(ui, |ui| {
-                            setting_row(ui, 42, lucide!(NETWORK), t!("name"), |ui| {
+                            setting_row(ui, 42, lucide!(NETWORK), t!("network-name"), |ui| {
                                 ui.text_input(&mut form.name)
-                                    .placeholder(t!("name-hint"))
+                                    .placeholder(t!("network-name-hint"))
                                     .max_length(32)
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 42, lucide!(KEY_ROUND), t!("password"), |ui| {
+                            setting_row(ui, 42, lucide!(KEY_ROUND), t!("network-password"), |ui| {
                                 ui.text_input(&mut form.password)
                                     .password()
-                                    .placeholder(t!("password-hint"))
+                                    .placeholder(t!("network-password-hint"))
                                     .w(326);
                             });
                             divider(ui);
@@ -512,7 +512,7 @@ impl EasyTier {
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 42, lucide!(ROCKET), t!("startup"), |ui| {
+                            setting_row(ui, 42, lucide!(ROCKET), t!("connect-on-startup"), |ui| {
                                 ui.switch(&mut form.startup, "");
                             });
                         });
@@ -546,7 +546,7 @@ impl EasyTier {
                                 self.page = Page::Devices;
                             }
                         } else if ui
-                            .button(t!("import"))
+                            .button(t!("import-clipboard"))
                             .icon(lucide!(CLIPBOARD))
                             .outline()
                             .clicked()

@@ -556,7 +556,7 @@ impl Config {
 
     pub fn save(&self) -> Result<()> {
         self.write_config()
-            .with_context(|| t!("save-failed").to_string())
+            .with_context(|| t!("config-save-failed").to_string())
     }
 
     fn write_config(&self) -> Result<()> {

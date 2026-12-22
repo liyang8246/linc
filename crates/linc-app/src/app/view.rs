@@ -112,9 +112,9 @@ impl EasyTier {
                         });
                     if let Some(update) = &self.update
                         && ui.with_theme(bar, |ui| {
-                            ui.button(t!("update"))
+                            ui.button(t!("update-available"))
                                 .icon_only()
-                                .tooltip(format_args!("{} {}", t!("update"), update.tag))
+                                .tooltip(format_args!("{} {}", t!("update-available"), update.tag))
                                 .icon(lucide!(CIRCLE_ARROW_UP, theme::SUCCESS))
                                 .ghost()
                                 .clicked()
@@ -153,7 +153,7 @@ impl EasyTier {
                         ..bar
                     };
                     let label = if self.tray.is_some() {
-                        t!("close")
+                        t!("close-to-tray")
                     } else {
                         t!("quit")
                     };

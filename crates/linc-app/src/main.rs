@@ -19,7 +19,7 @@ fn run() -> Result<()> {
     else {
         return Ok(());
     };
-    let config = config::Config::load().with_context(|| cpui::t!("load-failed").to_string())?;
+    let config = config::Config::load().with_context(|| cpui::t!("config-load-failed").to_string())?;
     config.settings.language.install();
     let silent = config.settings.silent;
     let app = app::EasyTier::new(config, instance)?;
