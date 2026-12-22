@@ -39,14 +39,14 @@ impl EasyTier {
         }
         let mut action = None;
         ui.column().w_fill().h_fill().gap(0).children(|ui| {
-            ui.row()
+            let (_, title_bar) = ui
+                .row()
                 .w_fill()
                 .h(41)
                 .px(10)
                 .gap(4)
                 .bg_surface()
-                .drag_window()
-                .children(|ui| {
+                .children_with_response(|ui| {
                     let bar = Theme {
                         secondary: theme::SELECTED,
                         secondary_foreground: t.accent,
@@ -168,6 +168,9 @@ impl EasyTier {
                         ui.close_window();
                     }
                 });
+            if title_bar.pressed() {
+                ui.drag_window();
+            }
             divider(ui);
             let page = (self.page, self.selected);
             if ui.local_mut(page, || true, std::mem::take) {
