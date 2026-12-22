@@ -66,10 +66,7 @@ impl Default for NetworkForm {
             name: String::new(),
             password: String::new(),
             node: String::new(),
-            peers: AddressList {
-                lines: "tcp://public.easytier.top:11010".into(),
-                ..Default::default()
-            },
+            peers: AddressList::default(),
             startup: false,
             protocol: config::Protocol::Auto,
             encrypted: true,
