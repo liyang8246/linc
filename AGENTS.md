@@ -22,8 +22,8 @@ Read-only dependency source repositories are available under `.agents/clonedeps/
 | `cpui-desktop` | `0.4.3` | `.agents/clonedeps/repos/cpui-desktop__1ae4` |
 | `cpui-notify` | `0.4.3` | `.agents/clonedeps/repos/cpui-notify__1ae4` |
 | `dirs` | `7.0.0` | `.agents/clonedeps/repos/dirs__793c` |
-| `easytier` | `2.7.1` | `.agents/clonedeps/repos/easytier__0d9c` |
-| `easytier-core` | `2.7.1` | `.agents/clonedeps/repos/easytier-core__0d9c` |
+| `easytier` | `2.7.2` | `.agents/clonedeps/repos/easytier__2d5d` |
+| `easytier-core` | `2.7.2` | `.agents/clonedeps/repos/easytier-core__2d5d` |
 | `thiserror` | `2.0.21` | `.agents/clonedeps/repos/thiserror__b182` |
 | `winc` | `0.3.601` | `.agents/clonedeps/repos/winc__9c1c` |
 | `windows` | `0.101.0` | `.agents/clonedeps/repos/windows__ac9f` |

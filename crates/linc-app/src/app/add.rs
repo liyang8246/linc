@@ -25,9 +25,10 @@ pub(super) struct NetworkForm {
     mtu: String,
 }
 
-const PEER_PROTOCOLS: [(&str, &str); 11] = [
+const PEER_PROTOCOLS: [(&str, &str); 12] = [
     ("tcp", "11010"),
     ("udp", "11010"),
+    ("derp", "443"),
     ("wg", "11011"),
     ("ws", "11011"),
     ("wss", "11012"),

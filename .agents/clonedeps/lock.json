@@ -19,16 +19,16 @@
   },
   {
     "name": "easytier",
-    "resolvedVersion": "2.7.1",
+    "resolvedVersion": "2.7.2",
     "repoUrl": "https://github.com/EasyTier/EasyTier.git",
-    "ref": "0d9c52b169dc2112687ddefcf571cd01d383193c",
+    "ref": "2d5d1c9ee8538dbed4e3111f4f19e73a279a7d3c",
     "packagePath": "easytier"
   },
   {
     "name": "easytier-core",
-    "resolvedVersion": "2.7.1",
+    "resolvedVersion": "2.7.2",
     "repoUrl": "https://github.com/EasyTier/EasyTier.git",
-    "ref": "0d9c52b169dc2112687ddefcf571cd01d383193c",
+    "ref": "2d5d1c9ee8538dbed4e3111f4f19e73a279a7d3c",
     "packagePath": "easytier-core"
   },
   {
