@@ -134,7 +134,7 @@ impl Default for NetworkForm {
             node: String::new(),
             ipv4: String::new(),
             peers: AddressList::default(),
-            public_derp: false,
+            public_derp: true,
             startup: false,
             protocol: config::Protocol::Auto,
             encrypted: true,

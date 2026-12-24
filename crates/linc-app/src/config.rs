@@ -156,11 +156,20 @@ impl Default for NetworkDraft {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct NetworkMeta {
     pub startup: bool,
     pub public_derp: bool,
+}
+
+impl Default for NetworkMeta {
+    fn default() -> Self {
+        Self {
+            startup: false,
+            public_derp: true,
+        }
+    }
 }
 
 #[derive(Deserialize, Default)]
