@@ -249,6 +249,9 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
                             } else if peer.is_some_and(|p| p.is_public) {
                                 ui.badge(t!("public-peer"));
                             }
+                            if peer.is_some_and(|p| p.overlay) {
+                                ui.badge(t!("derp"));
+                            }
                         });
                         ui.row().w(ip_w).justify_center().children(|ui| {
                             if let Some(ip) = ip {
@@ -370,26 +373,27 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
 
     let [name_w, ip_w, link_w, signal_w, speed_w] = [192, 136, 76, 52, 104];
     let mut main = vec![None];
-    let mut overlay = Vec::new();
+    let mut more = Vec::new();
     for peer in &status.peers {
-        if peer.overlay {
-            overlay.push(peer);
+        if peer.overlay || peer.is_server() {
+            more.push(peer);
         } else {
             main.push(Some(peer));
         }
     }
+    more.sort_by_key(|peer| peer.overlay);
     let count = main.len();
     let separator = 1.0;
     let max_body =
         (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(ROW_H + separator);
-    let overlay_h = if overlay.is_empty() {
+    let more_h = if more.is_empty() {
         0.0
     } else if *overlay_open {
-        (ROW_H + separator) * overlay.len() as f32 + 36.0 + separator
+        (ROW_H + separator) * more.len() as f32 + 36.0 + separator
     } else {
         36.0 + separator
     };
-    let body_h = (count as f32 * (ROW_H + separator) + overlay_h).min(max_body);
+    let body_h = (count as f32 * (ROW_H + separator) + more_h).min(max_body);
     ui.column()
         .w_fill()
         .h(40.0 + body_h)
@@ -431,7 +435,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
                 for peer in main {
                     device_row(ui, status, peer);
                 }
-                if !overlay.is_empty() {
+                if !more.is_empty() {
                     divider(ui);
                     let (_, row) = ui
                         .row()
@@ -456,7 +460,7 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
                         *overlay_open = !*overlay_open;
                     }
                     if *overlay_open {
-                        for peer in overlay {
+                        for peer in more {
                             device_row(ui, status, Some(peer));
                         }
                     }
@@ -535,7 +539,7 @@ impl EasyTier {
                                 let peers = &entry.status.peers;
                                 if let Some(ms) = peers
                                     .iter()
-                                    .filter(|p| !p.overlay)
+                                    .filter(|p| !p.overlay && !p.is_server())
                                     .filter_map(|p| p.latency_ms)
                                     .min()
                                 {

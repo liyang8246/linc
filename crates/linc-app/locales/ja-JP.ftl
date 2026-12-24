@@ -153,6 +153,7 @@ signal = 信号
 network-speed = 通信速度
 details = 詳細
 public-peer = パブリック
+derp = DERP
 device-details = デバイスの詳細
 connected = 接続済み
 starting = 接続中

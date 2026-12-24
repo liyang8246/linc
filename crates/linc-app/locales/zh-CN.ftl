@@ -153,6 +153,7 @@ signal = 信号
 network-speed = 网速
 details = 信息
 public-peer = 公共
+derp = DERP
 device-details = 设备详情
 connected = 已连接
 starting = 连接中

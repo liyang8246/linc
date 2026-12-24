@@ -153,6 +153,7 @@ signal = Signal
 network-speed = Speed
 details = Info
 public-peer = Public
+derp = DERP
 device-details = Device details
 connected = Connected
 starting = Connecting

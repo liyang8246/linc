@@ -153,6 +153,7 @@ signal = 신호
 network-speed = 속도
 details = 정보
 public-peer = 공용
+derp = DERP
 device-details = 장치 세부 정보
 connected = 연결됨
 starting = 연결 중
