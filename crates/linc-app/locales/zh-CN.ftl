@@ -92,6 +92,7 @@ initial-peers-hint = 每行一个初始节点
 bulk-done = 完成
 bulk-edit = 批量编辑
 public-derp = 使用公共 DERP 节点
+derp-thanks = 感谢 tailscale 大善人🙏🙏🙏
 derp-name-required = 网络名称不可用
 derp-password-required = 网络密码至少 16 位，且包含字母及数字
 subnet-hint = 网段，例如 192.168.1.0

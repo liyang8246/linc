@@ -540,7 +540,18 @@ impl AddressList {
         });
         if let Some(public_derp) = public_derp {
             divider(ui);
-            setting_row(ui, 42, lucide!(CLOUD), t!("public-derp"), |ui| {
+            ui.row().w_fill().h(42).gap(9).children(|ui| {
+                ui.image(lucide!(CLOUD)).size(16, 16);
+                ui.row().gap(4).children(|ui| {
+                    ui.text(t!("public-derp")).text_size(13);
+                    let (_, help) = ui.row().children_with_response(|ui| {
+                        ui.image(lucide!(CIRCLE_QUESTION_MARK))
+                            .size(14, 14)
+                            .alt(t!("derp-thanks"));
+                    });
+                    ui.tooltip(&help, t!("derp-thanks"));
+                });
+                ui.spacer();
                 ui.switch(public_derp, "");
             });
         }

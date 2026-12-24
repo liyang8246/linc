@@ -92,6 +92,7 @@ initial-peers-hint = 한 줄에 초기 노드 하나
 bulk-done = 완료
 bulk-edit = 일괄 편집
 public-derp = 공용 DERP 노드 사용
+derp-thanks = Tailscale 님들께 감사🙏🙏🙏
 derp-name-required = 네트워크 이름을 사용할 수 없습니다
 derp-password-required = 네트워크 비밀번호는 16자 이상이며 영문자와 숫자를 포함해야 합니다
 subnet-hint = 대역, 예: 192.168.1.0

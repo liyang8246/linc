@@ -92,6 +92,7 @@ initial-peers-hint = 1 行に 1 つの初期ノード
 bulk-done = 完了
 bulk-edit = 一括編集
 public-derp = パブリック DERP ノードを使用
+derp-thanks = Tailscale さんに感謝🙏🙏🙏
 derp-name-required = ネットワーク名は使用できません
 derp-password-required = ネットワークパスワードは 16 文字以上で、英字と数字を含める必要があります
 subnet-hint = ネットワーク、例: 192.168.1.0

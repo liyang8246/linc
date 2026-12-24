@@ -92,6 +92,7 @@ initial-peers-hint = One initial peer per line
 bulk-done = Done
 bulk-edit = Bulk edit
 public-derp = Use public DERP nodes
+derp-thanks = Thanks Tailscale for your generosity 🙏🙏🙏
 derp-name-required = Network name not allowed
 derp-password-required = Network password must be at least 16 characters and contain letters and digits
 subnet-hint = Subnet, e.g. 192.168.1.0
