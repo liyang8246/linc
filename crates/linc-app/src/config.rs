@@ -158,6 +158,7 @@ impl Default for NetworkDraft {
 #[serde(default)]
 pub struct NetworkMeta {
     pub startup: bool,
+    pub public_derp: bool,
 }
 
 #[derive(Deserialize, Default)]

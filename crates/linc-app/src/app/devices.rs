@@ -9,6 +9,8 @@ use cpui::t;
 use cpui::{Style, Theme, Ui};
 use easytier::proto::common::NatType;
 
+const ROW_H: f32 = 46.0;
+
 #[derive(Clone, Copy)]
 enum ToolsAction {
     None,
@@ -209,70 +211,10 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
     });
 }
 
-fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
+fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Peer>) {
     let t = ui.theme();
-    if !matches!(status.state, engine::State::Running) {
-        ui.column()
-            .w_fill()
-            .h_fill()
-            .justify_center()
-            .items_center()
-            .gap(12)
-            .children(|ui| {
-                ui.image(lucide!(MONITOR_SMARTPHONE, theme::INACTIVE, 36))
-                    .size(36, 36);
-                ui.text(t!("devices-empty")).text_size(13).muted();
-            });
-        return;
-    }
-
     let [name_w, ip_w, link_w, signal_w, speed_w] = [192, 136, 76, 52, 104];
-    let count = status.peers.len() + 1;
-    let row_h = 46.0;
-    let separator = 1.0;
-    let max_body =
-        (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(row_h + separator);
-    let body_h = (count as f32 * (row_h + separator)).min(max_body);
-    ui.column()
-        .w_fill()
-        .h(40.0 + body_h)
-        .gap(0)
-        .bg_surface()
-        .border(1, t.border)
-        .rounded_lg()
-        .shadow_sm()
-        .children(|ui| {
-            ui.row()
-                .w_fill()
-                .px(16)
-                .gap(0)
-                .h(40)
-                .rounded_t_lg()
-                .bg(t.muted.alpha(0.5))
-                .children(|ui| {
-                    ui.text(format_args!("{} · {count}", t!("devices")))
-                        .w(name_w)
-                        .text_size(12)
-                        .muted();
-                    for (label, width) in [
-                        (t!("virtual-ip"), ip_w),
-                        (t!("link-type"), link_w),
-                        (t!("signal"), signal_w),
-                        (t!("network-speed"), speed_w),
-                    ] {
-                        ui.text(label)
-                            .w(width)
-                            .text_align(cpui::Align::Center)
-                            .text_size(12)
-                            .muted();
-                    }
-                    ui.spacer();
-                    ui.text(t!("details")).text_size(12).muted();
-                });
-            let body = ui.scroll().w_fill().h(body_h).gap(0).rounded_b_lg();
-            body.children(|ui| {
-                for peer in std::iter::once(None).chain(status.peers.iter().map(Some)) {
-                    let (id, name, ip, icon) = match peer {
+    let (id, name, ip, icon) = match peer {
                         Some(p) => (
                             p.route.peer_id,
                             p.name.clone(),
@@ -293,10 +235,10 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                             &status.ipv4,
                             lucide!(MONITOR),
                         ),
-                    };
-                    divider(ui);
-                    let row = ui.row().w_fill().h(row_h).px(16).gap(0);
-                    row.hover(|s| s.bg(t.accent.alpha(0.04))).children(|ui| {
+    };
+    divider(ui);
+    let row = ui.row().w_fill().h(ROW_H).px(16).gap(0);
+    row.hover(|s| s.bg(t.accent.alpha(0.04))).children(|ui| {
                         ui.row().w(name_w).gap(6).children(|ui| {
                             ui.image(icon).size(16, 16);
                             ui.text(name).text_size(13).truncate();
@@ -397,7 +339,118 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status) {
                                 .align(cpui::Align::Center)
                                 .children(|ui| device_details(ui, status, peer));
                         });
-                    });
+    });
+}
+
+fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
+    let t = ui.theme();
+    if !matches!(status.state, engine::State::Running) {
+        ui.column()
+            .w_fill()
+            .h_fill()
+            .justify_center()
+            .items_center()
+            .gap(12)
+            .children(|ui| {
+                ui.image(lucide!(MONITOR_SMARTPHONE, theme::INACTIVE, 36))
+                    .size(36, 36);
+                ui.text(t!("devices-empty")).text_size(13).muted();
+            });
+        return;
+    }
+
+    let [name_w, ip_w, link_w, signal_w, speed_w] = [192, 136, 76, 52, 104];
+    let mut main = vec![None];
+    let mut overlay = Vec::new();
+    for peer in &status.peers {
+        if peer.overlay {
+            overlay.push(peer);
+        } else {
+            main.push(Some(peer));
+        }
+    }
+    let count = main.len();
+    let separator = 1.0;
+    let max_body =
+        (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(ROW_H + separator);
+    let overlay_h = if overlay.is_empty() {
+        0.0
+    } else if *overlay_open {
+        (ROW_H + separator) * overlay.len() as f32 + 36.0 + separator
+    } else {
+        36.0 + separator
+    };
+    let body_h = (count as f32 * (ROW_H + separator) + overlay_h).min(max_body);
+    ui.column()
+        .w_fill()
+        .h(40.0 + body_h)
+        .gap(0)
+        .bg_surface()
+        .border(1, t.border)
+        .rounded_lg()
+        .shadow_sm()
+        .children(|ui| {
+            ui.row()
+                .w_fill()
+                .px(16)
+                .gap(0)
+                .h(40)
+                .rounded_t_lg()
+                .bg(t.muted.alpha(0.5))
+                .children(|ui| {
+                    ui.text(format_args!("{} · {count}", t!("devices")))
+                        .w(name_w)
+                        .text_size(12)
+                        .muted();
+                    for (label, width) in [
+                        (t!("virtual-ip"), ip_w),
+                        (t!("link-type"), link_w),
+                        (t!("signal"), signal_w),
+                        (t!("network-speed"), speed_w),
+                    ] {
+                        ui.text(label)
+                            .w(width)
+                            .text_align(cpui::Align::Center)
+                            .text_size(12)
+                            .muted();
+                    }
+                    ui.spacer();
+                    ui.text(t!("details")).text_size(12).muted();
+                });
+            let body = ui.scroll().w_fill().h(body_h).gap(0).rounded_b_lg();
+            body.children(|ui| {
+                for peer in main {
+                    device_row(ui, status, peer);
+                }
+                if !overlay.is_empty() {
+                    divider(ui);
+                    let (_, row) = ui
+                        .row()
+                        .w_fill()
+                        .h(36)
+                        .px(16)
+                        .gap(6)
+                        .hover(|s| s.bg(t.accent.alpha(0.04)))
+                        .children_with_response(|ui| {
+                            let arrow = if *overlay_open {
+                                lucide!(CHEVRON_DOWN)
+                            } else {
+                                lucide!(CHEVRON_RIGHT)
+                            };
+                            ui.image(arrow).size(16, 16);
+                            ui.text(t!("other-devices")).text_size(13);
+                        });
+                    if row.hovered() {
+                        ui.set_cursor(cpui::CursorIcon::Pointer);
+                    }
+                    if row.clicked() {
+                        *overlay_open = !*overlay_open;
+                    }
+                    if *overlay_open {
+                        for peer in overlay {
+                            device_row(ui, status, Some(peer));
+                        }
+                    }
                 }
             });
         });
@@ -547,7 +600,7 @@ impl EasyTier {
                         }
                     }
                 });
-            devices(ui, &entry.status);
+            devices(ui, &entry.status, &mut self.overlay_open);
         });
 
         if open_config {

@@ -1,9 +1,8 @@
 use crate::config::{Config, Network, Settings};
 use anyhow::{Context, Result, anyhow};
 use cpui::Waker;
-use cpui::t;
 use easytier::common::config::{
-    ConfigLoader as _, FileLoggerConfig, FlagsPatch, LoggingConfig, TomlConfigLoader,
+    ConfigLoader as _, FileLoggerConfig, FlagsPatch, LoggingConfig, PeerConfig, TomlConfigLoader,
 };
 use easytier::instance::factory::native_instance_manager_with_runtime;
 use easytier::proto::api::{
@@ -19,6 +18,7 @@ use uuid::Uuid;
 
 const POLL_STARTING: Duration = Duration::from_millis(500);
 const POLL_RUNNING: Duration = Duration::from_secs(1);
+const PUBLIC_DERP_MAP: &str = "https://controlplane.tailscale.com/derpmap/default";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum State {
@@ -35,6 +35,7 @@ pub struct Peer {
     pub ipv4: Option<String>,
     pub route: Route,
     pub protocols: String,
+    pub overlay: bool,
     pub tx_bytes: Option<u64>,
     pub rx_bytes: Option<u64>,
     pub tx_bps: u64,
@@ -60,7 +61,11 @@ pub struct Status {
 }
 
 enum Command {
-    Start { id: Uuid, config: TomlConfigLoader },
+    Start {
+        id: Uuid,
+        config: TomlConfigLoader,
+        public_derp: bool,
+    },
     Stop(Uuid),
     Shutdown,
 }
@@ -119,7 +124,11 @@ impl Engine {
             config.set_hostname(Some(hostname.trim().to_owned()));
         }
         self.commands
-            .send(Command::Start { id: net.id, config })
+            .send(Command::Start {
+                id: net.id,
+                config,
+                public_derp: net.meta.public_derp,
+            })
             .map_err(|_| anyhow!("EasyTier worker stopped"))
     }
 
@@ -205,10 +214,39 @@ fn run(
             POLL_RUNNING
         };
         match commands.recv_timeout(wait) {
-            Ok(Command::Start { id, config }) => {
+            Ok(Command::Start {
+                id,
+                config,
+                public_derp,
+            }) => {
                 let dev_name =
                     next_device_name(|name| tracked.values().any(|item| item.dev_name == name));
                 let start = (|| -> Result<(), NetworkError> {
+                    if public_derp {
+                        let added = runtime
+                            .block_on(easytier::derp_map::import(
+                                PUBLIC_DERP_MAP,
+                                easytier::derp_map::ImportMode::Local,
+                            ))
+                            .map_err(|e| {
+                                NetworkError::Connect(anyhow!("fetch public DERP map: {e:?}"))
+                            })?;
+                        let mut peers = config.get_peers();
+                        for peer in added {
+                            let uri = peer.parse().map_err(|e| {
+                                NetworkError::Connect(anyhow!("parse DERP peer {peer}: {e}"))
+                            })?;
+                            if !peers.iter().any(|p| p.uri == uri) {
+                                peers.push(PeerConfig {
+                                    uri,
+                                    peer_public_key: None,
+                                });
+                            }
+                        }
+                        config.set_peers(peers);
+                        easytier_core::config::validate_derp_config(&config)
+                            .map_err(NetworkError::Connect)?;
+                    }
                     let mut patch = FlagsPatch::default();
                     patch.dev_name = Some(dev_name.clone());
                     config.patch_flags(patch);
@@ -317,15 +355,21 @@ impl Tracked {
                 );
                 let public_name = route.hostname.strip_prefix("PublicServer_");
                 let name = public_name.unwrap_or(&route.hostname);
+                let overlay = route
+                    .feature_flag
+                    .as_ref()
+                    .and_then(|flag| flag.overlay_owner_peer_id)
+                    .is_some();
                 peers.push(Peer {
                     name: if name.is_empty() {
-                        format!("{} {}", t!("peer-fallback"), route.peer_id)
+                        route.peer_id.to_string()
                     } else {
                         name.to_owned()
                     },
                     is_public: public_name.is_some(),
                     ipv4: route.ipv4_addr.map(plain_ip),
                     protocols,
+                    overlay,
                     tx_bytes,
                     rx_bytes,
                     tx_bps,

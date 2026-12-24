@@ -44,6 +44,7 @@ fn peer(
             ..Default::default()
         },
         protocols: String::new(),
+        overlay: false,
         tx_bytes: None,
         rx_bytes: None,
         tx_bps: bps * 1024,
@@ -60,7 +61,14 @@ fn config() -> Result<Config> {
         peers: vec!["tcp://public.easytier.top:11010".into()],
         ..Default::default()
     };
-    let network = Network::new(Uuid::new_v4(), NetworkMeta { startup: false }, &draft)?;
+    let network = Network::new(
+        Uuid::new_v4(),
+        NetworkMeta {
+            startup: false,
+            public_derp: false,
+        },
+        &draft,
+    )?;
     let status = Status {
         state: State::Running,
         ipv4: Some("10.144.0.1".into()),

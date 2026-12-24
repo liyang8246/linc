@@ -13,6 +13,7 @@ pub(super) struct NetworkForm {
     password: String,
     node: String,
     peers: AddressList,
+    public_derp: bool,
     startup: bool,
     protocol: config::Protocol,
     encrypted: bool,
@@ -39,6 +40,35 @@ const PEER_PROTOCOLS: [(&str, &str); 12] = [
     ("txt", ""),
     ("srv", ""),
 ];
+
+fn derp_name_ok(name: &str) -> bool {
+    let name = name.trim();
+    (3..=64).contains(&name.chars().count())
+        && !matches!(
+            name.to_ascii_lowercase().as_str(),
+            "default" | "easytier" | "mesh" | "network" | "test" | "vpn"
+        )
+}
+
+fn derp_secret_ok(secret: &str) -> bool {
+    if secret.trim().is_empty() || secret.len() < 16 {
+        return false;
+    }
+    let mut classes = [false; 4];
+    for character in secret.chars() {
+        let class = if character.is_lowercase() {
+            0
+        } else if character.is_uppercase() {
+            1
+        } else if character.is_numeric() {
+            2
+        } else {
+            3
+        };
+        classes[class] = true;
+    }
+    classes.iter().filter(|present| **present).count() >= 2
+}
 
 enum AddressKind {
     Peer,
@@ -68,6 +98,7 @@ impl Default for NetworkForm {
             password: String::new(),
             node: String::new(),
             peers: AddressList::default(),
+            public_derp: false,
             startup: false,
             protocol: config::Protocol::Auto,
             encrypted: true,
@@ -106,6 +137,7 @@ impl NetworkForm {
             password: draft.secret,
             node: draft.hostname,
             peers: AddressList::from_lines(&draft.peers),
+            public_derp: net.meta.public_derp,
             protocol: draft.protocol,
             startup: net.meta.startup,
             encrypted: draft.encrypted,
@@ -208,9 +240,9 @@ impl NetworkForm {
                 ui.text_input(&mut self.mtu).w(130);
             });
         });
-        group(ui, |ui| self.subnets.show(ui, AddressKind::Subnet));
-        group(ui, |ui| self.exit_nodes.show(ui, AddressKind::ExitNode));
-        group(ui, |ui| self.routes.show(ui, AddressKind::Route));
+        group(ui, |ui| self.subnets.show(ui, AddressKind::Subnet, None));
+        group(ui, |ui| self.exit_nodes.show(ui, AddressKind::ExitNode, None));
+        group(ui, |ui| self.routes.show(ui, AddressKind::Route, None));
     }
 }
 
@@ -274,7 +306,7 @@ impl AddressList {
         }
     }
 
-    fn show(&mut self, ui: &mut Ui<'_>, kind: AddressKind) {
+    fn show(&mut self, ui: &mut Ui<'_>, kind: AddressKind, public_derp: Option<&mut bool>) {
         let subnet = matches!(kind, AddressKind::Subnet | AddressKind::Route);
         let peer = matches!(kind, AddressKind::Peer);
         let (title, icon, item, add_label, remove_label, placeholder) = match kind {
@@ -319,12 +351,6 @@ impl AddressList {
             if self.draft.is_some() {
                 return;
             }
-            if count > 2 && !self.editing {
-                self.add_button(ui, &add_label);
-            }
-            if self.draft.is_some() {
-                return;
-            }
             let action = if self.editing { t!("bulk-done") } else { t!("bulk-edit") };
             if ui.button(action).small().link().clicked() {
                 self.editing = !self.editing;
@@ -343,39 +369,29 @@ impl AddressList {
         let mut remove = None;
         if count > 0 {
             divider(ui);
-            let height = match count {
-                1 => 44,
-                2 => 36,
-                _ => 26,
-            };
-            let visible = if self.draft.is_some() { 3 } else { 5 };
-            ui.scroll()
-                .w_fill()
-                .h(height * count.min(visible) as i32)
-                .gap(0)
-                .children(|ui| {
-                    for (i, address) in self.lines.lines().enumerate() {
-                        let address = address.trim();
-                        if address.is_empty() {
-                            continue;
-                        }
-                        ui.row().w_fill().h(height).gap(10).children(|ui| {
-                            ui.image(item).size(16, 16);
-                            ui.text(address).text_size(13).w_fill().truncate();
-                            if ui
-                                .button(&remove_label)
-                                .icon(lucide!(X))
-                                .icon_only()
-                                .small()
-                                .ghost()
-                                .tooltip(&remove_label)
-                                .clicked()
-                            {
-                                remove = Some(i);
-                            }
-                        });
+            ui.column().w_fill().gap(0).children(|ui| {
+                for (i, address) in self.lines.lines().enumerate() {
+                    let address = address.trim();
+                    if address.is_empty() {
+                        continue;
                     }
-                });
+                    ui.row().w_fill().h(36).gap(10).children(|ui| {
+                        ui.image(item).size(16, 16);
+                        ui.text(address).text_size(13).w_fill().truncate();
+                        if ui
+                            .button(&remove_label)
+                            .icon(lucide!(X))
+                            .icon_only()
+                            .small()
+                            .ghost()
+                            .tooltip(&remove_label)
+                            .clicked()
+                        {
+                            remove = Some(i);
+                        }
+                    });
+                }
+            });
         }
         if let Some(index) = remove {
             self.lines = self
@@ -385,9 +401,6 @@ impl AddressList {
                 .filter_map(|(i, s)| (i != index).then_some(s))
                 .collect::<Vec<_>>()
                 .join("\n");
-        }
-        if count > 2 && self.draft.is_none() {
-            return;
         }
         divider(ui);
         ui.row().w_fill().h(42).gap(8).children(|ui| {
@@ -470,6 +483,12 @@ impl AddressList {
                 self.confirm(kind);
             }
         });
+        if let Some(public_derp) = public_derp {
+            divider(ui);
+            setting_row(ui, 42, lucide!(CLOUD), t!("public-derp"), |ui| {
+                ui.switch(public_derp, "");
+            });
+        }
     }
 }
 
@@ -514,7 +533,9 @@ impl EasyTier {
                                 ui.switch(&mut form.startup, "");
                             });
                         });
-                        group(ui, |ui| form.peers.show(ui, AddressKind::Peer));
+                        group(ui, |ui| {
+                            form.peers.show(ui, AddressKind::Peer, Some(&mut form.public_derp));
+                        });
                         form.advanced_settings(ui);
                     });
                 });
@@ -569,7 +590,8 @@ impl EasyTier {
                                     || form.exit_nodes.draft.is_some()
                                     || form.subnets.draft.is_some()
                                     || form.name.trim().is_empty()
-                                    || form.peers.lines.trim().is_empty(),
+                                    || (form.peers.lines.trim().is_empty()
+                                        && !form.public_derp),
                             )
                             .clicked();
                     });
@@ -578,6 +600,20 @@ impl EasyTier {
                 let Ok(mtu @ 1..) = form.mtu.trim().parse::<u16>() else {
                     return super::failure(ui, t!("invalid-mtu"));
                 };
+                if form.public_derp
+                    || form
+                        .peers
+                        .values()
+                        .iter()
+                        .any(|peer| peer.starts_with("derp://"))
+                {
+                    if !derp_name_ok(&form.name) {
+                        return super::failure(ui, t!("derp-name-required"));
+                    }
+                    if !derp_secret_ok(&form.password) {
+                        return super::failure(ui, t!("derp-password-required"));
+                    }
+                }
                 let draft = config::NetworkDraft {
                     name: form.name.trim().to_string(),
                     secret: form.password.clone(),
@@ -599,6 +635,7 @@ impl EasyTier {
                         uuid::Uuid::new_v4(),
                         config::NetworkMeta {
                             startup: form.startup,
+                            public_derp: form.public_derp,
                         },
                         &draft,
                     )
@@ -607,6 +644,7 @@ impl EasyTier {
                     Ok(mut net) => {
                         if editing {
                             net.meta.startup = form.startup;
+                            net.meta.public_derp = form.public_derp;
                         }
                         Some(net)
                     }
