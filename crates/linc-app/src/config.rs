@@ -124,6 +124,7 @@ pub struct NetworkDraft {
     pub name: String,
     pub secret: String,
     pub hostname: String,
+    pub ipv4: String,
     pub peers: Vec<String>,
     pub protocol: Protocol,
     pub encrypted: bool,
@@ -141,6 +142,7 @@ impl Default for NetworkDraft {
             name: String::new(),
             secret: String::new(),
             hostname: String::new(),
+            ipv4: String::new(),
             peers: Vec::new(),
             protocol: Protocol::Auto,
             encrypted: true,
@@ -284,6 +286,7 @@ impl Network {
             name: identity.network_name,
             secret: identity.network_secret.unwrap_or_default(),
             hostname: self.config.get_hostname(),
+            ipv4: self.config.get_ipv4().map(|v| v.to_string()).unwrap_or_default(),
             peers: self.peers(),
             protocol,
             encrypted: flags.enable_encryption,
@@ -383,6 +386,18 @@ fn apply_draft(config: &TomlConfigLoader, draft: &NetworkDraft) -> Result<()> {
     let hostname = draft.hostname.trim();
     if config.get_hostname() != hostname {
         config.set_hostname((!hostname.is_empty()).then(|| hostname.to_owned()));
+    }
+    let ipv4 = draft.ipv4.trim();
+    if ipv4.is_empty() {
+        config.set_ipv4(None);
+        config.set_dhcp(true);
+    } else {
+        let inet = ipv4
+            .parse::<cidr::Ipv4Inet>()
+            .or_else(|_| format!("{ipv4}/24").parse::<cidr::Ipv4Inet>())
+            .with_context(|| format!("invalid initial IPv4: {ipv4}"))?;
+        config.set_ipv4(Some(inet));
+        config.set_dhcp(false);
     }
     let peer_urls = draft
         .peers

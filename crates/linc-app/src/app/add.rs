@@ -6,12 +6,13 @@ use crate::{config, engine, icons::lucide, theme};
 use base64::prelude::*;
 use config::P2p;
 use cpui::t;
-use cpui::{Style, Theme, Ui};
+use cpui::{Bitmap, Style, Theme, Ui};
 
 pub(super) struct NetworkForm {
     name: String,
     password: String,
     node: String,
+    ipv4: String,
     peers: AddressList,
     public_derp: bool,
     startup: bool,
@@ -84,6 +85,26 @@ fn random_password() -> String {
     }
 }
 
+fn required_row(
+    ui: &mut Ui<'_>,
+    icon: &Bitmap,
+    label: impl std::fmt::Display,
+    required: bool,
+    control: impl FnOnce(&mut Ui<'_>),
+) {
+    ui.row().w_fill().h(42).gap(9).children(|ui| {
+        ui.image(icon).size(16, 16);
+        ui.row().gap(2).children(|ui| {
+            ui.text(label).text_size(13);
+            if required {
+                ui.text("*").text_size(13).text_color(theme::DANGER);
+            }
+        });
+        ui.spacer();
+        control(ui);
+    });
+}
+
 enum AddressKind {
     Peer,
     Subnet,
@@ -111,6 +132,7 @@ impl Default for NetworkForm {
             name: String::new(),
             password: String::new(),
             node: String::new(),
+            ipv4: String::new(),
             peers: AddressList::default(),
             public_derp: false,
             startup: false,
@@ -150,6 +172,7 @@ impl NetworkForm {
             name: draft.name,
             password: draft.secret,
             node: draft.hostname,
+            ipv4: draft.ipv4,
             peers: AddressList::from_lines(&draft.peers),
             public_derp: net.meta.public_derp,
             protocol: draft.protocol,
@@ -184,6 +207,18 @@ impl NetworkForm {
             return;
         }
         group(ui, |ui| {
+            setting_row(ui, 42, lucide!(MONITOR), t!("hostname"), |ui| {
+                ui.text_input(&mut self.node)
+                    .placeholder(t!("network-hostname-hint"))
+                    .w(326);
+            });
+            divider(ui);
+            setting_row(ui, 42, lucide!(MAP_PIN), t!("initial-ip"), |ui| {
+                ui.text_input(&mut self.ipv4)
+                    .placeholder(t!("initial-ip-hint"))
+                    .w(326);
+            });
+            divider(ui);
             let s = &mut self.options;
             let mut switches = [
                 (
@@ -523,14 +558,14 @@ impl EasyTier {
                     ui.column().w_fill().px(16).py(10).gap(10).children(|ui| {
                         ui.text(t!("general-settings")).text_size(13);
                         group(ui, |ui| {
-                            setting_row(ui, 42, lucide!(NETWORK), t!("network-name"), |ui| {
+                            required_row(ui, lucide!(NETWORK), t!("network-name"), true, |ui| {
                                 ui.text_input(&mut form.name)
                                     .placeholder(t!("network-name-hint"))
                                     .max_length(32)
                                     .w(326);
                             });
                             divider(ui);
-                            setting_row(ui, 42, lucide!(KEY_ROUND), t!("network-password"), |ui| {
+                            required_row(ui, lucide!(KEY_ROUND), t!("network-password"), form.public_derp, |ui| {
                                 ui.text_input(&mut form.password)
                                     .password()
                                     .revealable()
@@ -547,12 +582,6 @@ impl EasyTier {
                                 {
                                     form.password = random_password();
                                 }
-                            });
-                            divider(ui);
-                            setting_row(ui, 42, lucide!(MONITOR), t!("hostname"), |ui| {
-                                ui.text_input(&mut form.node)
-                                    .placeholder(t!("network-hostname-hint"))
-                                    .w(326);
                             });
                             divider(ui);
                             setting_row(ui, 42, lucide!(ROCKET), t!("connect-on-startup"), |ui| {
@@ -644,6 +673,7 @@ impl EasyTier {
                     name: form.name.trim().to_string(),
                     secret: form.password.clone(),
                     hostname: form.node.trim().to_string(),
+                    ipv4: form.ipv4.trim().to_string(),
                     peers: form.peers.values(),
                     protocol: form.protocol,
                     encrypted: form.encrypted,
