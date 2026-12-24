@@ -25,6 +25,7 @@ settings = 设置
 update-available = 发现新版本
 minimize = 最小化
 close-to-tray = 关闭到托盘
+close-hint = 左键隐藏 右键退出
 open-window = 打开主窗口
 quit = 退出
 network-added = 已添加网络

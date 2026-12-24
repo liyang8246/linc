@@ -152,20 +152,19 @@ impl EasyTier {
                         muted: theme::DANGER_BG_HOVER,
                         ..bar
                     };
-                    let label = if self.tray.is_some() {
-                        t!("close-to-tray")
-                    } else {
-                        t!("quit")
-                    };
-                    if ui.with_theme(close, |ui| {
+                    let label = t!("close-hint");
+                    let response = ui.with_theme(close, |ui| {
                         ui.button(&label)
                             .icon(lucide!(X, theme::TEXT_SECONDARY))
                             .icon_only()
                             .ghost()
                             .tooltip(&label)
-                            .clicked()
-                    }) {
+                            .response()
+                    });
+                    if response.clicked() {
                         ui.close_window();
+                    } else if response.secondary_clicked() {
+                        ui.quit();
                     }
                 });
             if title_bar.pressed() {

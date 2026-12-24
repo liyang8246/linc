@@ -393,9 +393,15 @@ impl AddressList {
             ),
         };
         let count = self.lines.lines().filter(|s| !s.trim().is_empty()).count();
+        let derp_on = public_derp.as_deref().copied().unwrap_or(false);
         ui.row().w_fill().h(38).gap(9).children(|ui| {
             ui.image(icon).size(16, 16);
-            ui.text(title).text_size(13);
+            ui.row().gap(2).children(|ui| {
+                ui.text(title).text_size(13);
+                if peer && !derp_on {
+                    ui.text("*").text_size(13).text_color(theme::DANGER);
+                }
+            });
             ui.spacer();
             if self.draft.is_some() {
                 return;

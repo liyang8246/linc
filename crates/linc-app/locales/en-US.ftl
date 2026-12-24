@@ -25,6 +25,7 @@ settings = Settings
 update-available = New version
 minimize = Minimize
 close-to-tray = Close to tray
+close-hint = Left click to hide, right click to quit
 open-window = Open main window
 quit = Quit
 network-added = Network added

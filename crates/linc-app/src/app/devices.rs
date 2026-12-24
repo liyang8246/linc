@@ -27,59 +27,61 @@ fn network_tools(ui: &mut Ui<'_>, startup: &mut bool, connected: bool) -> ToolsA
         ..t
     };
     let mut action = ToolsAction::None;
-    ui.row()
-        .gap(0)
-        .w(if connected { 63 } else { 94 })
-        .h(32)
-        .bg(t.surface)
-        .border(1, t.border)
-        .rounded(6)
-        .overflow_hidden()
+    ui.container(Style::default().bg(t.border).rounded(6).p(1))
         .children(|ui| {
-            ui.with_theme(
-                Theme {
-                    foreground: t.accent,
-                    secondary: theme::SELECTED,
-                    ..tools
-                },
-                |ui| {
-                    let rocket = if *startup {
-                        lucide!(ROCKET, theme::ACCENT)
-                    } else {
-                        lucide!(ROCKET)
-                    };
-                    ui.toggle(startup, t!("connect-on-startup"))
-                        .icon(rocket)
-                        .icon_only()
-                        .tooltip(t!("connect-on-startup"));
-                },
-            );
-            ui.with_theme(tools, |ui| {
-                if !connected {
-                    ui.container(Style::default().w(1).h(30).bg(t.border));
-                    if ui
-                        .button(t!("network-settings"))
-                        .icon(lucide!(SETTINGS_2))
-                        .icon_only()
-                        .ghost()
-                        .tooltip(t!("network-settings"))
-                        .clicked()
-                    {
-                        action = ToolsAction::Config;
-                    }
-                }
-                ui.container(Style::default().w(1).h(30).bg(t.border));
-                if ui
-                    .button(t!("share-network"))
-                    .icon(lucide!(SHARE_2))
-                    .icon_only()
-                    .ghost()
-                    .tooltip(t!("share-network"))
-                    .clicked()
-                {
-                    action = ToolsAction::Share;
-                }
-            });
+            ui.row()
+                .gap(0)
+                .w(if connected { 61 } else { 92 })
+                .h(30)
+                .bg(t.surface)
+                .rounded(5)
+                .overflow_hidden()
+                .children(|ui| {
+                    ui.with_theme(
+                        Theme {
+                            foreground: t.accent,
+                            secondary: theme::SELECTED,
+                            ..tools
+                        },
+                        |ui| {
+                            let rocket = if *startup {
+                                lucide!(ROCKET, theme::ACCENT)
+                            } else {
+                                lucide!(ROCKET)
+                            };
+                            ui.toggle(startup, t!("connect-on-startup"))
+                                .icon(rocket)
+                                .icon_only()
+                                .tooltip(t!("connect-on-startup"));
+                        },
+                    );
+                    ui.with_theme(tools, |ui| {
+                        if !connected {
+                            ui.container(Style::default().w(1).h(30).bg(t.border));
+                            if ui
+                                .button(t!("network-settings"))
+                                .icon(lucide!(SETTINGS_2))
+                                .icon_only()
+                                .ghost()
+                                .tooltip(t!("network-settings"))
+                                .clicked()
+                            {
+                                action = ToolsAction::Config;
+                            }
+                        }
+                        ui.container(Style::default().w(1).h(30).bg(t.border));
+                        if ui
+                            .button(t!("share-network"))
+                            .icon(lucide!(SHARE_2))
+                            .icon_only()
+                            .ghost()
+                            .tooltip(t!("share-network"))
+                            .clicked()
+                        {
+                            action = ToolsAction::Share;
+                        }
+                    });
+                });
         });
     action
 }

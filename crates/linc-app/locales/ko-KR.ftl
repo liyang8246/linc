@@ -25,6 +25,7 @@ settings = 설정
 update-available = 새 버전
 minimize = 최소화
 close-to-tray = 트레이로 닫기
+close-hint = 왼쪽 클릭 숨기기, 오른쪽 클릭 종료
 open-window = 메인 창 열기
 quit = 종료
 network-added = 네트워크를 추가했습니다

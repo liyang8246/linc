@@ -25,6 +25,7 @@ settings = 設定
 update-available = 新バージョン
 minimize = 最小化
 close-to-tray = トレイに閉じる
+close-hint = 左クリックで隠す、右クリックで終了
 open-window = メインウィンドウを開く
 quit = 終了
 network-added = ネットワークを追加しました
