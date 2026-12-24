@@ -70,6 +70,20 @@ fn derp_secret_ok(secret: &str) -> bool {
     classes.iter().filter(|present| **present).count() >= 2
 }
 
+fn random_password() -> String {
+    const ALPHABET: &[u8; 62] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    loop {
+        let password: String = uuid::Uuid::new_v4()
+            .into_bytes()
+            .iter()
+            .map(|byte| ALPHABET[*byte as usize % 62] as char)
+            .collect();
+        if derp_secret_ok(&password) {
+            return password;
+        }
+    }
+}
+
 enum AddressKind {
     Peer,
     Subnet,
@@ -519,8 +533,20 @@ impl EasyTier {
                             setting_row(ui, 42, lucide!(KEY_ROUND), t!("network-password"), |ui| {
                                 ui.text_input(&mut form.password)
                                     .password()
+                                    .revealable()
                                     .placeholder(t!("network-password-hint"))
-                                    .w(326);
+                                    .w(294);
+                                if ui
+                                    .button(t!("random-password"))
+                                    .icon(lucide!(DICES))
+                                    .icon_only()
+                                    .ghost()
+                                    .small()
+                                    .tooltip(t!("random-password"))
+                                    .clicked()
+                                {
+                                    form.password = random_password();
+                                }
                             });
                             divider(ui);
                             setting_row(ui, 42, lucide!(MONITOR), t!("hostname"), |ui| {
