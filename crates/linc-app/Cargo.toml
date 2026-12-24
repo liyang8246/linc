@@ -28,9 +28,6 @@ zeno.workspace = true
 [build-dependencies]
 linc-build.workspace = true
 
-[dev-dependencies]
-cpui-render.workspace = true
-
 [[bin]]
 name = "linc"
 path = "src/main.rs"
