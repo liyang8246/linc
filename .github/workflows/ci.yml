@@ -34,4 +34,4 @@ jobs:
           name: installers
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem *.exe).FullName --title "Linc $env:GITHUB_REF_NAME" --generate-notes
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem *.exe).FullName -R $env:GITHUB_REPOSITORY --title "Linc $env:GITHUB_REF_NAME" --generate-notes
