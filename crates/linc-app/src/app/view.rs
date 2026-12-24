@@ -68,7 +68,9 @@ impl EasyTier {
                             for (index, entry) in self.config.networks.iter().enumerate() {
                                 let dot = match &entry.status.state {
                                     engine::State::Running => lucide!(DOT, theme::SUCCESS),
-                                    engine::State::Starting => lucide!(DOT, theme::WARNING),
+                                    engine::State::Starting | engine::State::Stopping => {
+                                        lucide!(DOT, theme::WARNING)
+                                    }
                                     engine::State::Stopped => lucide!(DOT, theme::INACTIVE),
                                 };
                                 let active = self.selected == index

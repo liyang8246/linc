@@ -356,7 +356,10 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
 
 fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
     let t = ui.theme();
-    if !matches!(status.state, engine::State::Running) {
+    if !matches!(
+        status.state,
+        engine::State::Running | engine::State::Stopping
+    ) {
         ui.column()
             .w_fill()
             .h_fill()
@@ -552,6 +555,9 @@ impl EasyTier {
                             engine::State::Starting => {
                                 ui.badge(t!("starting")).warning();
                             }
+                            engine::State::Stopping => {
+                                ui.badge(t!("disconnecting")).warning();
+                            }
                             engine::State::Stopped => {
                                 ui.badge(t!("stopped"));
                             }
@@ -604,6 +610,12 @@ impl EasyTier {
                         }
                         engine::State::Starting => {
                             ui.button(t!("connecting"))
+                                .primary()
+                                .icon(lucide!(POWER, theme::ON_ACCENT))
+                                .disabled(true);
+                        }
+                        engine::State::Stopping => {
+                            ui.button(t!("disconnecting"))
                                 .primary()
                                 .icon(lucide!(POWER, theme::ON_ACCENT))
                                 .disabled(true);

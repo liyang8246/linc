@@ -162,6 +162,7 @@ local-ip = Local virtual IP
 copy-ip = Copy IP
 disconnect = Disconnect
 connecting = Connecting...
+disconnecting = Disconnecting
 connect = Connect
 latency = Latency
 packet-loss = Loss

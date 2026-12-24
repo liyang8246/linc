@@ -162,6 +162,7 @@ local-ip = 本機の仮想 IP
 copy-ip = IP をコピー
 disconnect = 切断
 connecting = 接続中...
+disconnecting = 切断中
 connect = 接続
 latency = レイテンシ
 packet-loss = パケットロス

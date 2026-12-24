@@ -162,6 +162,7 @@ local-ip = 이 기기 가상 IP
 copy-ip = IP 복사
 disconnect = 연결 해제
 connecting = 연결 중...
+disconnecting = 연결 해제 중
 connect = 네트워크 연결
 latency = 지연
 packet-loss = 손실

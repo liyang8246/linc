@@ -26,6 +26,7 @@ pub enum State {
     Stopped,
     Starting,
     Running,
+    Stopping,
 }
 
 #[derive(Clone, Debug, PartialEq)]

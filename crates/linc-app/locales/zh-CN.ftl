@@ -162,6 +162,7 @@ local-ip = 本机虚拟 IP
 copy-ip = 复制 IP
 disconnect = 断开连接
 connecting = 连接中...
+disconnecting = 正在断开
 connect = 连接网络
 latency = 延迟
 packet-loss = 丢包

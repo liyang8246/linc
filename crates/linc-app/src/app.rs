@@ -119,7 +119,7 @@ impl EasyTier {
             menu = menu.item(
                 TrayItem::new(entry.net.id, &name)
                     .checked(entry.status.state == State::Running)
-                    .disabled(entry.status.state == State::Starting),
+                    .disabled(matches!(entry.status.state, State::Starting | State::Stopping)),
             );
         }
         if !self.config.networks.is_empty() {
@@ -153,7 +153,10 @@ impl EasyTier {
             .and_then(|engine| engine.stop_network(self.config.networks[index].net.id))
         {
             self.errors.push(format!("{}: {e:#}", t!("engine-failed")));
+            return;
         }
+        self.config.networks[index].status.state = State::Stopping;
+        self.refresh_tray();
     }
 }
 
@@ -240,7 +243,7 @@ impl App for EasyTier {
                             self.refresh_tray();
                         }
                         State::Running => self.disconnect(index),
-                        State::Starting => {}
+                        State::Starting | State::Stopping => {}
                     }
                 }
                 _ => {}
