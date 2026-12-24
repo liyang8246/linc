@@ -103,7 +103,9 @@ impl EasyTier {
     pub fn options(&self) -> Options {
         Options::new("Linc")
             .size(640, 480)
-            .resizable(false)
+            .min_size(640, 480)
+            .max_size(800, 600)
+            .resizable(true)
             .decorations(false)
             .theme(crate::theme::light())
             .icon(self.logo.clone())
