@@ -250,7 +250,14 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
                         });
                         ui.row().w(ip_w).justify_center().children(|ui| {
                             if let Some(ip) = ip {
-                                let copy = ui.button(ip).small().ghost().response();
+                                let copy = ui
+                                    .with_theme(
+                                        Theme {
+                                            muted: cpui::Color::hex(0xe6edf6),
+                                            ..t
+                                        },
+                                        |ui| ui.button(ip).small().ghost().response(),
+                                    );
                                 if copy.hovered() {
                                     ui.set_cursor(cpui::CursorIcon::Pointer);
                                 }
@@ -524,7 +531,12 @@ impl EasyTier {
                         match &entry.status.state {
                             engine::State::Running => {
                                 let peers = &entry.status.peers;
-                                if let Some(ms) = peers.iter().filter_map(|p| p.latency_ms).min() {
+                                if let Some(ms) = peers
+                                    .iter()
+                                    .filter(|p| !p.overlay)
+                                    .filter_map(|p| p.latency_ms)
+                                    .min()
+                                {
                                     ui.badge(format_args!("{} · {ms} ms", t!("connected")))
                                         .success();
                                 } else {
@@ -553,8 +565,10 @@ impl EasyTier {
                                 .button("")
                                 .icon(lucide!(COPY))
                                 .aria_label(t!("copy-ip"))
+                                .tooltip(t!("copy-ip"))
                                 .ghost()
                                 .small()
+                                .icon_only()
                                 .disabled(ip.is_none())
                                 .clicked()
                                 && let Some(ip) = ip
