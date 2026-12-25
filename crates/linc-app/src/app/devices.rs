@@ -645,6 +645,7 @@ impl EasyTier {
                 name: network.name(),
                 secret: network.secret(),
                 peers: network.peers(),
+                public_derp: network.meta.public_derp,
             };
             let bytes = match serde_json::to_vec(&shared) {
                 Ok(bytes) => bytes,

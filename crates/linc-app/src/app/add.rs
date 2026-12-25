@@ -156,11 +156,12 @@ impl NetworkForm {
             && let Ok(shared) = serde_json::from_slice::<SharedNetwork>(&json)
             && !shared.name.trim().is_empty()
             && shared.name.chars().count() <= 32
-            && shared.peers.iter().any(|peer| !peer.trim().is_empty())
+            && (shared.public_derp || shared.peers.iter().any(|peer| !peer.trim().is_empty()))
         {
             self.name = shared.name;
             self.password = shared.secret;
             self.peers = AddressList::from_lines(&shared.peers);
+            self.public_derp = shared.public_derp;
         } else {
             super::failure(ui, t!("invalid-clipboard"));
         }

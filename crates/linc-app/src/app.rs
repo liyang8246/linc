@@ -33,6 +33,7 @@ struct SharedNetwork {
     name: String,
     secret: String,
     peers: Vec<String>,
+    public_derp: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Hash)]
