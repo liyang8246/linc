@@ -2,7 +2,7 @@
   {
     "name": "linc-windows-x64",
     "productName": "Linc",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "identifier": "app.linc.desktop",
     "description": "EasyTier desktop client",
     "authors": ["liyang8246"],
@@ -25,7 +25,7 @@
   {
     "name": "linc-windows-arm64",
     "productName": "Linc",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "identifier": "app.linc.desktop",
     "description": "EasyTier desktop client",
     "authors": ["liyang8246"],
