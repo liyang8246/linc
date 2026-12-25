@@ -1,15 +1,23 @@
 use super::{EasyTier, Page, SharedNetwork, settings::divider};
 use crate::{
+    config::NetworkEntry,
     engine,
     icons::{lucide, signal_icon},
     theme,
 };
 use base64::prelude::*;
 use cpui::t;
-use cpui::{Style, Theme, Ui};
+use cpui::{Align, Sizing, Style, Theme, Ui};
+use easytier::common::config::ConfigLoader as _;
 use easytier::proto::common::NatType;
 
 const ROW_H: f32 = 46.0;
+const ROUTE_ROW_H: f32 = 43.0;
+const NAME_W: i32 = 192;
+const ROUTE_TARGET_W: i32 = 192;
+const ROUTE_LINK_W: i32 = 64;
+const ROUTE_LATENCY_W: i32 = 65;
+const DEVICE_WIDTHS: [i32; 4] = [136, 76, 52, 104];
 
 #[derive(Clone, Copy)]
 enum ToolsAction {
@@ -215,7 +223,7 @@ fn device_details(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine
 
 fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Peer>) {
     let t = ui.theme();
-    let [name_w, ip_w, link_w, signal_w, speed_w] = [192, 136, 76, 52, 104];
+    let [ip_w, link_w, signal_w, speed_w] = DEVICE_WIDTHS;
     let (id, name, ip, icon) = match peer {
                         Some(p) => (
                             p.route.peer_id,
@@ -241,7 +249,7 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
     divider(ui);
     let row = ui.row().w_fill().h(ROW_H).px(16).gap(0);
     row.hover(|s| s.bg(t.accent.alpha(0.04))).children(|ui| {
-                        ui.row().w(name_w).gap(6).children(|ui| {
+                        ui.row().w(NAME_W).gap(6).children(|ui| {
                             ui.image(icon).size(16, 16);
                             ui.text(name).text_size(13).truncate();
                             if peer.is_none() {
@@ -354,7 +362,212 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
     });
 }
 
-fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
+fn table_tabs(
+    ui: &mut Ui<'_>,
+    width: i32,
+    show_routes: &mut bool,
+    count: usize,
+    route_count: usize,
+) {
+    let t = ui.theme();
+    let base = Theme {
+        control_height_sm: 32.,
+        font_size_sm: 12.,
+        ..t
+    };
+    let mut device_clicked = false;
+    let mut route_clicked = false;
+    ui.row().w(width).h_fill().gap(10).children(|ui| {
+        let device_theme = if *show_routes {
+            Theme {
+                accent: t.muted_foreground,
+                accent_hover: t.accent,
+                ..base
+            }
+        } else {
+            Theme {
+                accent: t.accent,
+                accent_hover: t.accent,
+                ..base
+            }
+        };
+        let response = ui.with_theme(device_theme, |ui| {
+            ui.button(format_args!("{} · {count}", t!("devices")))
+                .link()
+                .small()
+                .response()
+        });
+        if *show_routes && response.hovered() {
+            ui.set_cursor(cpui::CursorIcon::Pointer);
+        }
+        device_clicked = response.clicked();
+        ui.container(Style::default().w(1).h(11).bg(t.border_strong));
+        let route_theme = if *show_routes {
+            Theme {
+                accent: t.accent,
+                accent_hover: t.accent,
+                ..base
+            }
+        } else {
+            Theme {
+                accent: t.muted_foreground,
+                accent_hover: t.accent,
+                ..base
+            }
+        };
+        let response = ui.with_theme(route_theme, |ui| {
+            ui.button(format_args!("{} · {route_count}", t!("routes")))
+                .link()
+                .small()
+                .response()
+        });
+        if !*show_routes && response.hovered() {
+            ui.set_cursor(cpui::CursorIcon::Pointer);
+        }
+        route_clicked = response.clicked();
+    });
+    if device_clicked {
+        *show_routes = false;
+    } else if route_clicked {
+        *show_routes = true;
+    }
+}
+
+fn table_header(ui: &mut Ui<'_>, show_routes: &mut bool, count: usize, route_count: usize) {
+    let t = ui.theme();
+    ui.row()
+        .w_fill()
+        .px(16)
+        .gap(0)
+        .h(40)
+        .rounded_t_lg()
+        .bg(t.muted.alpha(0.5))
+        .children(|ui| {
+            let left_w = if *show_routes { ROUTE_TARGET_W } else { NAME_W };
+            table_tabs(ui, left_w, show_routes, count, route_count);
+            if *show_routes {
+                ui.text(t!("link-type"))
+                    .w(ROUTE_LINK_W)
+                    .text_align(Align::Center)
+                    .text_size(12)
+                    .muted();
+                ui.text(t!("link-path"))
+                    .w(Sizing::FILL)
+                    .text_align(Align::Center)
+                    .text_size(12)
+                    .muted();
+                ui.row()
+                    .w(ROUTE_LATENCY_W)
+                    .pr(6)
+                    .justify_end()
+                    .children(|ui| {
+                        ui.text(t!("latency")).text_size(12).muted();
+                    });
+            } else {
+                for (label, width) in [
+                    (t!("virtual-ip"), DEVICE_WIDTHS[0]),
+                    (t!("link-type"), DEVICE_WIDTHS[1]),
+                    (t!("signal"), DEVICE_WIDTHS[2]),
+                    (t!("network-speed"), DEVICE_WIDTHS[3]),
+                ] {
+                    ui.text(label)
+                        .w(width)
+                        .text_align(Align::Center)
+                        .text_size(12)
+                        .muted();
+                }
+                ui.spacer();
+                ui.text(t!("details")).text_size(12).muted();
+            }
+        });
+}
+
+fn route_row(
+    ui: &mut Ui<'_>,
+    status: &engine::Status,
+    peer: &engine::Peer,
+    address: &str,
+    subnet: bool,
+    latency_first: bool,
+) {
+    let t = ui.theme();
+    let r = &peer.route;
+    let (next, hops, ms) = match (
+        latency_first,
+        r.next_hop_peer_id_latency_first,
+        r.cost_latency_first,
+        r.path_latency_latency_first,
+    ) {
+        (true, Some(next), Some(hops), Some(ms)) => (next, hops, ms),
+        _ => (r.next_hop_peer_id, r.cost, r.path_latency),
+    };
+    let relay = hops > 1;
+    divider(ui);
+    let row = ui
+        .row()
+        .w_fill()
+        .h(ROUTE_ROW_H)
+        .px(16)
+        .gap(0)
+        .hover(|s| s.bg(t.accent.alpha(0.04)));
+    row.children(|ui| {
+        ui.row().w(ROUTE_TARGET_W).gap(8).children(|ui| {
+            let icon = if subnet {
+                lucide!(NETWORK, theme::ACCENT)
+            } else {
+                lucide!(MONITOR)
+            };
+            ui.image(icon).size(15, 15);
+            ui.text(address)
+                .text_size(13)
+                .tabular_nums(true)
+                .truncate()
+                .tooltip(address);
+        });
+        ui.row().w(ROUTE_LINK_W).justify_center().children(|ui| {
+            let (icon, label) = if relay {
+                (lucide!(GRAPH_PATH, theme::WARNING), t!("relay"))
+            } else {
+                (lucide!(SPLINE, theme::SUCCESS), t!("direct"))
+            };
+            ui.image(icon).size(15, 15).alt(&label);
+        });
+        ui.row()
+            .w(Sizing::FILL)
+            .min_w(0)
+            .gap(8)
+            .justify_center()
+            .children(|ui| {
+                ui.text(t!("local-device")).text_size(12).muted();
+                ui.image(lucide!(ARROW_RIGHT, theme::INACTIVE)).size(15, 15);
+                if relay {
+                    let hop = next_hop_name(status, next);
+                    ui.text(&hop)
+                        .text_size(12)
+                        .text_color(theme::WARNING_TEXT)
+                        .truncate();
+                    ui.image(lucide!(ARROW_RIGHT, theme::INACTIVE)).size(15, 15);
+                }
+                ui.text(&peer.name).text_size(13).truncate();
+            });
+        ui.row()
+            .w(ROUTE_LATENCY_W)
+            .pr(6)
+            .gap(3)
+            .justify_end()
+            .children(|ui| {
+                if ms > 0 {
+                    ui.text(ms).text_size(13).tabular_nums(true);
+                    ui.text("ms").text_size(12).muted();
+                } else {
+                    ui.image(lucide!(MINUS)).size(16, 16);
+                }
+            });
+    });
+}
+
+fn devices(ui: &mut Ui<'_>, entry: &NetworkEntry, show_routes: &mut bool, overlay_open: &mut bool) {
+    let status = &entry.status;
     let t = ui.theme();
     if !matches!(
         status.state,
@@ -374,18 +587,28 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
         return;
     }
 
-    let [name_w, ip_w, link_w, signal_w, speed_w] = [192, 136, 76, 52, 104];
-    let mut main = vec![None];
+    let mut main = Vec::new();
     let mut more = Vec::new();
     for peer in &status.peers {
         if peer.overlay || peer.is_server() {
             more.push(peer);
         } else {
-            main.push(Some(peer));
+            main.push(peer);
         }
     }
     more.sort_by_key(|peer| peer.overlay);
-    let count = main.len();
+    let count = main.len() + 1;
+    let mut routes = Vec::new();
+    for peer in &status.peers {
+        if let Some(ip) = &peer.ipv4 {
+            routes.push((peer, format!("{ip}/32"), false));
+        }
+        for cidr in &peer.route.proxy_cidrs {
+            routes.push((peer, cidr.clone(), true));
+        }
+    }
+    routes.sort_by_key(|(_, _, subnet)| !*subnet);
+    let route_count = routes.len();
     let separator = 1.0;
     let max_body =
         (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(ROW_H + separator);
@@ -396,47 +619,44 @@ fn devices(ui: &mut Ui<'_>, status: &engine::Status, overlay_open: &mut bool) {
     } else {
         36.0 + separator
     };
-    let body_h = (count as f32 * (ROW_H + separator) + more_h).min(max_body);
     ui.column()
         .w_fill()
-        .h(40.0 + body_h)
         .gap(0)
         .bg_surface()
         .border(1, t.border)
         .rounded_lg()
         .shadow_sm()
         .children(|ui| {
-            ui.row()
-                .w_fill()
-                .px(16)
-                .gap(0)
-                .h(40)
-                .rounded_t_lg()
-                .bg(t.muted.alpha(0.5))
-                .children(|ui| {
-                    ui.text(format_args!("{} · {count}", t!("devices")))
-                        .w(name_w)
-                        .text_size(12)
-                        .muted();
-                    for (label, width) in [
-                        (t!("virtual-ip"), ip_w),
-                        (t!("link-type"), link_w),
-                        (t!("signal"), signal_w),
-                        (t!("network-speed"), speed_w),
-                    ] {
-                        ui.text(label)
-                            .w(width)
-                            .text_align(cpui::Align::Center)
-                            .text_size(12)
-                            .muted();
-                    }
-                    ui.spacer();
-                    ui.text(t!("details")).text_size(12).muted();
+            table_header(ui, show_routes, count, route_count);
+            if *show_routes {
+                let body_h = (route_count.max(1) as f32 * (ROUTE_ROW_H + separator)).min(max_body);
+                ui.key("routes", |ui| {
+                    let body = ui.scroll().w_fill().h(body_h).gap(0).rounded_b_lg();
+                    body.children(|ui| {
+                        if route_count == 0 {
+                            divider(ui);
+                            ui.row()
+                                .w_fill()
+                                .h(ROUTE_ROW_H)
+                                .justify_center()
+                                .children(|ui| {
+                                    ui.text(t!("routes-empty")).text_size(13).muted();
+                                });
+                        }
+                        let latency_first = entry.net.config.get_flags().latency_first;
+                        for (peer, address, subnet) in &routes {
+                            route_row(ui, status, peer, address, *subnet, latency_first);
+                        }
+                    });
                 });
+                return;
+            }
+            let body_h = (count as f32 * (ROW_H + separator) + more_h).min(max_body);
             let body = ui.scroll().w_fill().h(body_h).gap(0).rounded_b_lg();
             body.children(|ui| {
+                device_row(ui, status, None);
                 for peer in main {
-                    device_row(ui, status, peer);
+                    device_row(ui, status, Some(peer));
                 }
                 if !more.is_empty() {
                     divider(ui);
@@ -632,7 +852,7 @@ impl EasyTier {
                         }
                     }
                 });
-            devices(ui, &entry.status, &mut self.overlay_open);
+            devices(ui, entry, &mut self.show_routes, &mut self.overlay_open);
         });
 
         if open_config {

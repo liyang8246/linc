@@ -550,6 +550,13 @@ impl AddressList {
                             .size(14, 14)
                             .alt(t!("derp-thanks"));
                     });
+                    if help.hovered() {
+                        ui.set_cursor(cpui::CursorIcon::Pointer);
+                    }
+                    if help.clicked() {
+                        ui.copy_text(engine::PUBLIC_DERP_MAP);
+                        super::success(ui, t!("derp-map-copied"));
+                    }
                     ui.tooltip(&help, t!("derp-thanks"));
                 });
                 ui.spacer();

@@ -61,6 +61,7 @@ pub struct EasyTier {
     update: Option<crate::update::Update>,
     update_rx: Option<std::sync::mpsc::Receiver<Option<crate::update::Update>>>,
     update_checked: bool,
+    show_routes: bool,
     overlay_open: bool,
 }
 
@@ -97,6 +98,7 @@ impl EasyTier {
             update: None,
             update_rx: None,
             update_checked: false,
+            show_routes: false,
             overlay_open: false,
         })
     }

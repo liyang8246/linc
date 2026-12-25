@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 const POLL_STARTING: Duration = Duration::from_millis(500);
 const POLL_RUNNING: Duration = Duration::from_secs(1);
-const PUBLIC_DERP_MAP: &str = "https://controlplane.tailscale.com/derpmap/default";
+pub(crate) const PUBLIC_DERP_MAP: &str = "https://controlplane.tailscale.com/derpmap/default";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum State {
