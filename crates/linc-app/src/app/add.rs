@@ -18,6 +18,7 @@ pub(super) struct NetworkForm {
     startup: bool,
     protocol: config::Protocol,
     encrypted: bool,
+    compression: config::Compression,
     advanced: bool,
     options: config::Switches,
     p2p: P2p,
@@ -138,6 +139,7 @@ impl Default for NetworkForm {
             startup: false,
             protocol: config::Protocol::Auto,
             encrypted: true,
+            compression: config::Compression::None,
             advanced: false,
             options: config::Switches::default(),
             p2p: config::P2p::Auto,
@@ -179,6 +181,7 @@ impl NetworkForm {
             protocol: draft.protocol,
             startup: net.meta.startup,
             encrypted: draft.encrypted,
+            compression: draft.compression,
             advanced: false,
             options: draft.switches,
             p2p: draft.p2p,
@@ -248,6 +251,12 @@ impl NetworkForm {
                     t!("no-udp"),
                     t!("no-udp-hint"),
                 ),
+                (
+                    &mut s.disable_sym_hole_punching,
+                    t!("no-nat4"),
+                    t!("no-nat4-hint"),
+                ),
+                (&mut s.udp_fec, t!("udp-fec"), t!("udp-fec-hint")),
                 (&mut s.exit_node, t!("exit-node"), t!("exit-node-hint")),
                 (
                     &mut self.encrypted,
@@ -270,6 +279,11 @@ impl NetworkForm {
                     }
                 });
             }
+            divider(ui);
+            setting_row(ui, 42, lucide!(FILE_ARCHIVE), t!("compression"), |ui| {
+                ui.select(&mut self.compression, &config::Compression::choices())
+                    .w(130);
+            });
             divider(ui);
             setting_row(ui, 42, lucide!(NETWORK), t!("p2p-mode"), |ui| {
                 let modes = [
@@ -702,6 +716,7 @@ impl EasyTier {
                     peers: form.peers.values(),
                     protocol: form.protocol,
                     encrypted: form.encrypted,
+                    compression: form.compression,
                     switches: form.options.clone(),
                     p2p: form.p2p,
                     mtu,
