@@ -76,6 +76,43 @@ impl LogLevel {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Compression {
+    #[default]
+    None,
+    Zstd,
+    Lzo,
+}
+
+impl Compression {
+    pub fn choices() -> [(Self, String); 3] {
+        [
+            (Self::None, t!("off").to_string()),
+            (Self::Zstd, "Zstd".to_owned()),
+            (Self::Lzo, "Lzo".to_owned()),
+        ]
+    }
+
+    fn easytier(self) -> i32 {
+        use easytier::proto::common::CompressionAlgoPb;
+        match self {
+            Self::None => CompressionAlgoPb::None,
+            Self::Zstd => CompressionAlgoPb::Zstd,
+            Self::Lzo => CompressionAlgoPb::Lzo,
+        }
+        .into()
+    }
+
+    fn from_easytier(value: i32) -> Self {
+        use easytier::proto::common::CompressionAlgoPb;
+        match CompressionAlgoPb::try_from(value) {
+            Ok(CompressionAlgoPb::Zstd) => Self::Zstd,
+            Ok(CompressionAlgoPb::Lzo) => Self::Lzo,
+            _ => Self::None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum P2p {
@@ -99,6 +136,8 @@ pub struct Switches {
     pub exit_node: bool,
     pub disable_tcp_hole_punching: bool,
     pub disable_udp_hole_punching: bool,
+    pub disable_sym_hole_punching: bool,
+    pub udp_fec: bool,
 }
 
 impl Default for Switches {
@@ -115,6 +154,8 @@ impl Default for Switches {
             exit_node: false,
             disable_tcp_hole_punching: false,
             disable_udp_hole_punching: false,
+            disable_sym_hole_punching: false,
+            udp_fec: false,
         }
     }
 }
@@ -128,6 +169,7 @@ pub struct NetworkDraft {
     pub peers: Vec<String>,
     pub protocol: Protocol,
     pub encrypted: bool,
+    pub compression: Compression,
     pub switches: Switches,
     pub p2p: P2p,
     pub mtu: u16,
@@ -146,6 +188,7 @@ impl Default for NetworkDraft {
             peers: Vec::new(),
             protocol: Protocol::Auto,
             encrypted: true,
+            compression: Compression::None,
             switches: Switches::default(),
             p2p: P2p::Auto,
             mtu: 1380,
@@ -299,6 +342,7 @@ impl Network {
             peers: self.peers(),
             protocol,
             encrypted: flags.enable_encryption,
+            compression: Compression::from_easytier(flags.data_compress_algo),
             switches: Switches {
                 latency_first: flags.latency_first,
                 magic_dns: flags.accept_dns,
@@ -311,6 +355,8 @@ impl Network {
                 exit_node: flags.enable_exit_node,
                 disable_tcp_hole_punching: flags.disable_tcp_hole_punching,
                 disable_udp_hole_punching: flags.disable_udp_hole_punching,
+                disable_sym_hole_punching: flags.disable_sym_hole_punching,
+                udp_fec: flags.enable_udp_fec,
             },
             p2p,
             mtu: u16::try_from(flags.mtu).unwrap_or(1380),
@@ -456,6 +502,11 @@ fn apply_draft(config: &TomlConfigLoader, draft: &NetworkDraft) -> Result<()> {
     flags.enable_exit_node = draft.switches.exit_node;
     flags.disable_tcp_hole_punching = draft.switches.disable_tcp_hole_punching;
     flags.disable_udp_hole_punching = draft.switches.disable_udp_hole_punching;
+    flags.disable_sym_hole_punching = draft.switches.disable_sym_hole_punching;
+    flags.enable_udp_fec = draft.switches.udp_fec;
+    flags.enable_udp_fec_kcp = draft.switches.udp_fec;
+    flags.enable_udp_fec_quic = draft.switches.udp_fec;
+    flags.data_compress_algo = draft.compression.easytier();
     flags.disable_p2p = draft.p2p == P2p::Disabled;
     flags.p2p_only = draft.p2p == P2p::Only;
     flags.lazy_p2p = draft.p2p == P2p::Lazy;
