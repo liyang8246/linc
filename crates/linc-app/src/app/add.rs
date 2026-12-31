@@ -222,7 +222,6 @@ impl NetworkForm {
                     .placeholder(t!("initial-ip-hint"))
                     .w(326);
             });
-            divider(ui);
             let s = &mut self.options;
             let mut switches = [
                 (
@@ -264,18 +263,21 @@ impl NetworkForm {
                     t!("encryption-hint"),
                 ),
             ];
-            for (row, pair) in switches.chunks_mut(2).enumerate() {
-                if row > 0 {
-                    divider(ui);
-                }
-                ui.row().w_fill().h(42).gap(28).children(|ui| {
-                    for (checked, label, hint) in pair {
-                        ui.switch(checked, &*label)
-                            .label_left()
-                            .w_fill()
-                            .tooltip(&*hint);
-                    }
-                });
+            let border = ui.theme().border.alpha(0.65);
+            for pair in switches.chunks_mut(2) {
+                ui.row()
+                    .w_fill()
+                    .h(43)
+                    .border_t(1, border)
+                    .gap(28)
+                    .children(|ui| {
+                        for (checked, label, hint) in pair {
+                            ui.switch(checked, &*label)
+                                .label_left()
+                                .w_fill()
+                                .tooltip(&*hint);
+                        }
+                    });
             }
             divider(ui);
             setting_row(ui, 42, lucide!(FILE_ARCHIVE), t!("compression"), |ui| {
