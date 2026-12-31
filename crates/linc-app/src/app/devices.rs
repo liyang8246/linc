@@ -521,7 +521,7 @@ fn route_row(
             ui.text(address)
                 .text_size(13)
                 .tabular_nums(true)
-                .truncate()
+                .truncate_middle()
                 .tooltip(address);
         });
         ui.row().w(ROUTE_LINK_W).justify_center().children(|ui| {

@@ -447,7 +447,7 @@ impl AddressList {
                     }
                     ui.row().w_fill().h(36).gap(10).children(|ui| {
                         ui.image(item).size(16, 16);
-                        ui.text(address).text_size(13).w_fill().truncate();
+                        ui.text(address).text_size(13).w_fill().truncate_middle();
                         if ui
                             .button(&remove_label)
                             .icon(lucide!(X))
