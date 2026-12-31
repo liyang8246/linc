@@ -582,7 +582,7 @@ impl EasyTier {
     pub(super) fn network_form(&mut self, ui: &mut Ui<'_>) {
         let editing = self.page == Page::Network;
         let index = self.selected;
-        let mut ask_delete = false;
+        let mut delete_confirmed = false;
         let submitted = {
             let form = if editing {
                 &mut self.edit
@@ -645,11 +645,17 @@ impl EasyTier {
                                 secondary_foreground: theme::DANGER_TEXT,
                                 ..ui.theme()
                             };
-                            ask_delete = ui.with_theme(danger, |ui| {
+                            let delete = ui.with_theme(danger, |ui| {
                                 ui.button(t!("delete-network"))
                                     .icon(lucide!(TRASH, theme::DANGER_TEXT))
-                                    .clicked()
+                                    .response()
                             });
+                            delete_confirmed = ui
+                                .popconfirm(&delete, t!("delete-title"))
+                                .description(t!("delete-message"))
+                                .confirm(t!("delete"))
+                                .danger()
+                                .confirmed();
                         }
                         ui.spacer();
                         if editing {
@@ -765,16 +771,7 @@ impl EasyTier {
                 self.page = Page::Devices;
                 return;
             }
-            if ask_delete {
-                ui.open_dialog("delete-network");
-            }
-            let confirmed = ui
-                .alert_dialog("delete-network", t!("delete-title"))
-                .description(t!("delete-message"))
-                .confirm(t!("delete"))
-                .danger()
-                .confirmed();
-            if confirmed {
+            if delete_confirmed {
                 if self.config.networks[index].status.state != engine::State::Stopped {
                     return super::failure(ui, t!("disconnect-first"));
                 }

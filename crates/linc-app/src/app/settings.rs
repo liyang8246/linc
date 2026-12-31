@@ -75,6 +75,22 @@ fn open(ui: &mut Ui<'_>, target: impl AsRef<std::ffi::OsStr>) {
     }
 }
 
+fn clear_logs(ui: &mut Ui<'_>) {
+    let clear = ui.button(t!("clear-logs")).outline().response();
+    if ui
+        .popconfirm(&clear, t!("clear-logs"))
+        .description(t!("clear-confirm"))
+        .confirm(t!("clear-logs"))
+        .danger()
+        .confirmed()
+    {
+        match engine::clear_logs() {
+            Ok(()) => super::success(ui, t!("logs-cleared")),
+            Err(e) => super::failure(ui, format_args!("{}: {e:#}", t!("clear-logs-failed"))),
+        }
+    }
+}
+
 fn apply_changes(applied: &mut config::Settings, new: &config::Settings) -> Result<()> {
     if new.log_level != applied.log_level {
         easytier::common::log::set_file_level(new.log_level.easytier())
@@ -165,11 +181,7 @@ impl EasyTier {
                         }
                     });
                     divider(ui);
-                    setting(ui, lucide!(TRASH_2), t!("clear-logs"), |ui| {
-                        if ui.button(t!("clear-logs")).outline().clicked() {
-                            ui.open_dialog("clear-logs");
-                        }
-                    });
+                    setting(ui, lucide!(TRASH_2), t!("clear-logs"), clear_logs);
                 });
                 ui.text(t!("about")).text_size(13);
                 group(ui, |ui| {
@@ -210,18 +222,6 @@ impl EasyTier {
             });
         });
 
-        if ui
-            .alert_dialog("clear-logs", t!("clear-logs"))
-            .description(t!("clear-confirm"))
-            .confirm(t!("clear-logs"))
-            .danger()
-            .confirmed()
-        {
-            match engine::clear_logs() {
-                Ok(()) => super::success(ui, t!("logs-cleared")),
-                Err(e) => super::failure(ui, format_args!("{}: {e:#}", t!("clear-logs-failed"))),
-            }
-        }
         if self.config.settings != before {
             let mut applied = before.clone();
             if let Err(e) =
