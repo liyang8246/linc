@@ -270,12 +270,10 @@ impl NetworkForm {
                 }
                 ui.row().w_fill().h(42).gap(28).children(|ui| {
                     for (checked, label, hint) in pair {
-                        let (_, row) = ui.row().w_fill().children_with_response(|ui| {
-                            ui.text(&*label).text_size(13);
-                            ui.spacer();
-                            ui.switch(checked, "");
-                        });
-                        ui.tooltip(&row, &*hint);
+                        ui.switch(checked, &*label)
+                            .label_left()
+                            .w_fill()
+                            .tooltip(&*hint);
                     }
                 });
             }
