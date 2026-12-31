@@ -110,6 +110,7 @@ impl EasyTier {
             .max_size(800, 600)
             .resizable(true)
             .decorations(false)
+            .popups_outside(true)
             .theme(crate::theme::light())
             .icon(self.logo.clone())
     }
