@@ -31,6 +31,7 @@ quit = 終了
 network-added = ネットワークを追加しました
 network-deleted = ネットワークを削除しました
 ip-copied = IP アドレスをコピーしました
+copy-failed = クリップボードへのコピーに失敗しました
 share-config-copied = ネットワーク設定をコピーしました
 derp-map-copied = DERP マップ URL をコピーしました
 config-load-failed = 設定を読み込めません。元のファイルは保持されています

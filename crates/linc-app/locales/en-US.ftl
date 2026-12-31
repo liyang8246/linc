@@ -31,6 +31,7 @@ quit = Quit
 network-added = Network added
 network-deleted = Network deleted
 ip-copied = IP address copied
+copy-failed = Failed to copy to clipboard
 share-config-copied = Network configuration copied
 derp-map-copied = DERP map URL copied
 config-load-failed = Cannot load configuration; the original file is kept

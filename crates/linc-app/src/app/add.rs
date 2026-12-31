@@ -566,8 +566,7 @@ impl AddressList {
                         ui.set_cursor(cpui::CursorIcon::Pointer);
                     }
                     if help.clicked() {
-                        ui.copy_text(engine::PUBLIC_DERP_MAP);
-                        super::success(ui, t!("derp-map-copied"));
+                        ui.copy_text_with_id("derp-map-copied", engine::PUBLIC_DERP_MAP);
                     }
                     ui.tooltip(&help, t!("derp-thanks"));
                 });

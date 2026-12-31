@@ -275,8 +275,7 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
                                     ui.set_cursor(cpui::CursorIcon::Pointer);
                                 }
                                 if copy.clicked() {
-                                    ui.copy_text(ip);
-                                    super::success(ui, t!("ip-copied"));
+                                    ui.copy_text_with_id("ip-copied", ip);
                                 }
                             } else {
                                 ui.image(lucide!(MINUS)).size(16, 16);
@@ -805,8 +804,7 @@ impl EasyTier {
                                 .clicked()
                                 && let Some(ip) = ip
                             {
-                                ui.copy_text(ip);
-                                super::success(ui, t!("ip-copied"));
+                                ui.copy_text_with_id("ip-copied", ip);
                             }
                         });
                     });
@@ -871,8 +869,7 @@ impl EasyTier {
                 Ok(bytes) => bytes,
                 Err(e) => return super::failure(ui, format_args!("{}: {e}", t!("share-config-failed"))),
             };
-            ui.copy_text(BASE64_STANDARD.encode(bytes));
-            super::success(ui, t!("share-config-copied"));
+            ui.copy_text_with_id("share-config-copied", BASE64_STANDARD.encode(bytes));
         }
         if connect {
             self.connect(index);
