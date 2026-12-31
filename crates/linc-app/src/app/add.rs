@@ -272,10 +272,17 @@ impl NetworkForm {
                     .gap(28)
                     .children(|ui| {
                         for (checked, label, hint) in pair {
-                            ui.switch(checked, &*label)
-                                .label_left()
-                                .w_fill()
-                                .tooltip(&*hint);
+                            ui.row().w_fill().gap(4).children(|ui| {
+                                if ui.text(&*label).text_size(13).clicked() {
+                                    **checked = !**checked;
+                                }
+                                ui.image(lucide!(CIRCLE_QUESTION_MARK))
+                                    .size(14, 14)
+                                    .alt(&*hint)
+                                    .tooltip(&*hint);
+                                ui.spacer();
+                                ui.switch(checked, "").aria_label(&*label);
+                            });
                         }
                     });
             }
