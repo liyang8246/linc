@@ -31,6 +31,7 @@ quit = 退出
 network-added = 已添加网络
 network-deleted = 已删除网络
 ip-copied = 已复制 IP 地址
+copy-failed = 复制到剪贴板失败
 share-config-copied = 已复制网络配置
 derp-map-copied = 已复制节点地址
 config-load-failed = 无法加载配置，原文件已保留

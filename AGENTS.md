@@ -18,9 +18,9 @@ Read-only dependency source repositories are available under `.agents/clonedeps/
 | --- | --- | --- |
 | `anyhow` | `1.0.105` | `.agents/clonedeps/repos/anyhow__c89c` |
 | `base64` | `0.23.1` | `.agents/clonedeps/repos/base64__069b` |
-| `cpui` | `0.4.3` | `.agents/clonedeps/repos/cpui__1ae4` |
-| `cpui-desktop` | `0.4.3` | `.agents/clonedeps/repos/cpui-desktop__1ae4` |
-| `cpui-notify` | `0.4.3` | `.agents/clonedeps/repos/cpui-notify__1ae4` |
+| `cpui` | `0.5.0` | `.agents/clonedeps/repos/cpui__9da2` |
+| `cpui-desktop` | `0.5.0` | `.agents/clonedeps/repos/cpui-desktop__9da2` |
+| `cpui-notify` | `0.5.0` | `.agents/clonedeps/repos/cpui-notify__9da2` |
 | `dirs` | `7.0.0` | `.agents/clonedeps/repos/dirs__793c` |
 | `easytier` | `2.7.2` | `.agents/clonedeps/repos/easytier__2d5d` |
 | `easytier-core` | `2.7.2` | `.agents/clonedeps/repos/easytier-core__2d5d` |

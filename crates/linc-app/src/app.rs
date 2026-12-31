@@ -11,7 +11,7 @@ use crate::{
 use add::NetworkForm;
 use anyhow::{Context, Result};
 use cpui::t;
-use cpui::{App, AppControl, Bitmap, Options, Ui, Window};
+use cpui::{App, AppControl, Bitmap, CopyOutcome, Options, Ui, Window};
 use cpui_desktop::{SingleInstance, Tray, TrayEvent, TrayItem, TrayMenu};
 
 fn success(ui: &mut Ui<'_>, text: impl std::fmt::Display) {
@@ -110,6 +110,7 @@ impl EasyTier {
             .max_size(800, 600)
             .resizable(true)
             .decorations(false)
+            .popups_outside(true)
             .theme(crate::theme::light())
             .icon(self.logo.clone())
     }
@@ -291,6 +292,13 @@ impl App for EasyTier {
 
     fn ui(&mut self, ui: &mut Ui<'_>) {
         self.draw(ui);
+        for key in ["ip-copied", "share-config-copied", "derp-map-copied"] {
+            match ui.take_copy_result(key) {
+                Some(CopyOutcome::Copied) => success(ui, t!(key)),
+                Some(CopyOutcome::Failed) => failure(ui, t!("copy-failed")),
+                Some(CopyOutcome::Unknown) | None => {}
+            }
+        }
         for error in self.errors.drain(..) {
             failure(ui, error);
         }

@@ -16,9 +16,9 @@ linc-platform = { path = "crates/linc-platform" }
 anyhow = "1.0"
 base64 = "0.23"
 cidr = "0.3"
-cpui = { version = "0.4", features = ["png", "i18n"] }
-cpui-desktop = "0.4"
-cpui-notify = "0.4"
+cpui = { version = "0.5", features = ["png", "i18n"] }
+cpui-desktop = "0.5"
+cpui-notify = "0.5"
 dirs = "7.0"
 easytier = { git = "https://github.com/EasyTier/EasyTier.git", rev = "2d5d1c9ee8538dbed4e3111f4f19e73a279a7d3c" }
 easytier-core = { git = "https://github.com/EasyTier/EasyTier.git", rev = "2d5d1c9ee8538dbed4e3111f4f19e73a279a7d3c" }

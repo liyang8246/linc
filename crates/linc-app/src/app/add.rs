@@ -222,7 +222,6 @@ impl NetworkForm {
                     .placeholder(t!("initial-ip-hint"))
                     .w(326);
             });
-            divider(ui);
             let s = &mut self.options;
             let mut switches = [
                 (
@@ -264,20 +263,21 @@ impl NetworkForm {
                     t!("encryption-hint"),
                 ),
             ];
-            for (row, pair) in switches.chunks_mut(2).enumerate() {
-                if row > 0 {
-                    divider(ui);
-                }
-                ui.row().w_fill().h(42).gap(28).children(|ui| {
-                    for (checked, label, hint) in pair {
-                        let (_, row) = ui.row().w_fill().children_with_response(|ui| {
-                            ui.text(&*label).text_size(13);
-                            ui.spacer();
-                            ui.switch(checked, "");
-                        });
-                        ui.tooltip(&row, &*hint);
-                    }
-                });
+            let border = ui.theme().border.alpha(0.65);
+            for pair in switches.chunks_mut(2) {
+                ui.row()
+                    .w_fill()
+                    .h(43)
+                    .border_t(1, border)
+                    .gap(28)
+                    .children(|ui| {
+                        for (checked, label, hint) in pair {
+                            ui.switch(checked, &*label)
+                                .label_left()
+                                .w_fill()
+                                .tooltip(&*hint);
+                        }
+                    });
             }
             divider(ui);
             setting_row(ui, 42, lucide!(FILE_ARCHIVE), t!("compression"), |ui| {
@@ -447,7 +447,7 @@ impl AddressList {
                     }
                     ui.row().w_fill().h(36).gap(10).children(|ui| {
                         ui.image(item).size(16, 16);
-                        ui.text(address).text_size(13).w_fill().truncate();
+                        ui.text(address).text_size(13).w_fill().truncate_middle();
                         if ui
                             .button(&remove_label)
                             .icon(lucide!(X))
@@ -568,8 +568,7 @@ impl AddressList {
                         ui.set_cursor(cpui::CursorIcon::Pointer);
                     }
                     if help.clicked() {
-                        ui.copy_text(engine::PUBLIC_DERP_MAP);
-                        super::success(ui, t!("derp-map-copied"));
+                        ui.copy_text_with_id("derp-map-copied", engine::PUBLIC_DERP_MAP);
                     }
                     ui.tooltip(&help, t!("derp-thanks"));
                 });
@@ -584,7 +583,7 @@ impl EasyTier {
     pub(super) fn network_form(&mut self, ui: &mut Ui<'_>) {
         let editing = self.page == Page::Network;
         let index = self.selected;
-        let mut ask_delete = false;
+        let mut delete_confirmed = false;
         let submitted = {
             let form = if editing {
                 &mut self.edit
@@ -647,11 +646,17 @@ impl EasyTier {
                                 secondary_foreground: theme::DANGER_TEXT,
                                 ..ui.theme()
                             };
-                            ask_delete = ui.with_theme(danger, |ui| {
+                            let delete = ui.with_theme(danger, |ui| {
                                 ui.button(t!("delete-network"))
                                     .icon(lucide!(TRASH, theme::DANGER_TEXT))
-                                    .clicked()
+                                    .response()
                             });
+                            delete_confirmed = ui
+                                .popconfirm(&delete, t!("delete-title"))
+                                .description(t!("delete-message"))
+                                .confirm(t!("delete"))
+                                .danger()
+                                .confirmed();
                         }
                         ui.spacer();
                         if editing {
@@ -767,16 +772,7 @@ impl EasyTier {
                 self.page = Page::Devices;
                 return;
             }
-            if ask_delete {
-                ui.open_dialog("delete-network");
-            }
-            let confirmed = ui
-                .alert_dialog("delete-network", t!("delete-title"))
-                .description(t!("delete-message"))
-                .confirm(t!("delete"))
-                .danger()
-                .confirmed();
-            if confirmed {
+            if delete_confirmed {
                 if self.config.networks[index].status.state != engine::State::Stopped {
                     return super::failure(ui, t!("disconnect-first"));
                 }

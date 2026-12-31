@@ -33,23 +33,23 @@
   },
   {
     "name": "cpui",
-    "resolvedVersion": "0.4.3",
+    "resolvedVersion": "0.5.0",
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
-    "ref": "1ae45c625a4f63c00e7c4814a406711393dda7bc",
+    "ref": "9da2ac3e45f42eed85f79c1810d9879eb6d89a01",
     "packagePath": "crates/cpui"
   },
   {
     "name": "cpui-desktop",
-    "resolvedVersion": "0.4.3",
+    "resolvedVersion": "0.5.0",
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
-    "ref": "1ae45c625a4f63c00e7c4814a406711393dda7bc",
+    "ref": "9da2ac3e45f42eed85f79c1810d9879eb6d89a01",
     "packagePath": "crates/cpui-desktop"
   },
   {
     "name": "cpui-notify",
-    "resolvedVersion": "0.4.3",
+    "resolvedVersion": "0.5.0",
     "repoUrl": "https://github.com/DEEIX-AI/cpui.git",
-    "ref": "1ae45c625a4f63c00e7c4814a406711393dda7bc",
+    "ref": "9da2ac3e45f42eed85f79c1810d9879eb6d89a01",
     "packagePath": "crates/cpui-notify"
   },
   {

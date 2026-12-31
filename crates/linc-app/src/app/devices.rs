@@ -1,4 +1,4 @@
-use super::{EasyTier, Page, SharedNetwork, settings::divider};
+use super::{EasyTier, Page, SharedNetwork};
 use crate::{
     config::NetworkEntry,
     engine,
@@ -11,8 +11,9 @@ use cpui::{Align, Sizing, Style, Theme, Ui};
 use easytier::common::config::ConfigLoader as _;
 use easytier::proto::common::NatType;
 
-const ROW_H: f32 = 46.0;
-const ROUTE_ROW_H: f32 = 43.0;
+const ROW_H: f32 = 47.0;
+const ROUTE_ROW_H: f32 = 44.0;
+const MORE_ROW_H: f32 = 37.0;
 const NAME_W: i32 = 192;
 const ROUTE_TARGET_W: i32 = 192;
 const ROUTE_LINK_W: i32 = 64;
@@ -246,8 +247,13 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
                             lucide!(MONITOR),
                         ),
     };
-    divider(ui);
-    let row = ui.row().w_fill().h(ROW_H).px(16).gap(0);
+    let row = ui
+        .row()
+        .w_fill()
+        .h(ROW_H)
+        .border_t(1, t.border.alpha(0.65))
+        .px(16)
+        .gap(0);
     row.hover(|s| s.bg(t.accent.alpha(0.04))).children(|ui| {
                         ui.row().w(NAME_W).gap(6).children(|ui| {
                             ui.image(icon).size(16, 16);
@@ -275,8 +281,7 @@ fn device_row(ui: &mut Ui<'_>, status: &engine::Status, peer: Option<&engine::Pe
                                     ui.set_cursor(cpui::CursorIcon::Pointer);
                                 }
                                 if copy.clicked() {
-                                    ui.copy_text(ip);
-                                    super::success(ui, t!("ip-copied"));
+                                    ui.copy_text_with_id("ip-copied", ip);
                                 }
                             } else {
                                 ui.image(lucide!(MINUS)).size(16, 16);
@@ -502,11 +507,11 @@ fn route_row(
         _ => (r.next_hop_peer_id, r.cost, r.path_latency),
     };
     let relay = hops > 1;
-    divider(ui);
     let row = ui
         .row()
         .w_fill()
         .h(ROUTE_ROW_H)
+        .border_t(1, t.border.alpha(0.65))
         .px(16)
         .gap(0)
         .hover(|s| s.bg(t.accent.alpha(0.04)));
@@ -521,7 +526,7 @@ fn route_row(
             ui.text(address)
                 .text_size(13)
                 .tabular_nums(true)
-                .truncate()
+                .truncate_middle()
                 .tooltip(address);
         });
         ui.row().w(ROUTE_LINK_W).justify_center().children(|ui| {
@@ -609,15 +614,13 @@ fn devices(ui: &mut Ui<'_>, entry: &NetworkEntry, show_routes: &mut bool, overla
     }
     routes.sort_by_key(|(_, _, subnet)| !*subnet);
     let route_count = routes.len();
-    let separator = 1.0;
-    let max_body =
-        (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(ROW_H + separator);
+    let max_body = (ui.window_size().1 - 42.0 - 28.0 - 20.0 - 72.0 - 10.0 - 40.0).max(ROW_H);
     let more_h = if more.is_empty() {
         0.0
     } else if *overlay_open {
-        (ROW_H + separator) * more.len() as f32 + 36.0 + separator
+        ROW_H * more.len() as f32 + MORE_ROW_H
     } else {
-        36.0 + separator
+        MORE_ROW_H
     };
     ui.column()
         .w_fill()
@@ -629,15 +632,15 @@ fn devices(ui: &mut Ui<'_>, entry: &NetworkEntry, show_routes: &mut bool, overla
         .children(|ui| {
             table_header(ui, show_routes, count, route_count);
             if *show_routes {
-                let body_h = (route_count.max(1) as f32 * (ROUTE_ROW_H + separator)).min(max_body);
+                let body_h = (route_count.max(1) as f32 * ROUTE_ROW_H).min(max_body);
                 ui.key("routes", |ui| {
                     let body = ui.scroll().w_fill().h(body_h).gap(0).rounded_b_lg();
                     body.children(|ui| {
                         if route_count == 0 {
-                            divider(ui);
                             ui.row()
                                 .w_fill()
                                 .h(ROUTE_ROW_H)
+                                .border_t(1, t.border.alpha(0.65))
                                 .justify_center()
                                 .children(|ui| {
                                     ui.text(t!("routes-empty")).text_size(13).muted();
@@ -651,7 +654,7 @@ fn devices(ui: &mut Ui<'_>, entry: &NetworkEntry, show_routes: &mut bool, overla
                 });
                 return;
             }
-            let body_h = (count as f32 * (ROW_H + separator) + more_h).min(max_body);
+            let body_h = (count as f32 * ROW_H + more_h).min(max_body);
             let body = ui.scroll().w_fill().h(body_h).gap(0).rounded_b_lg();
             body.children(|ui| {
                 device_row(ui, status, None);
@@ -659,11 +662,11 @@ fn devices(ui: &mut Ui<'_>, entry: &NetworkEntry, show_routes: &mut bool, overla
                     device_row(ui, status, Some(peer));
                 }
                 if !more.is_empty() {
-                    divider(ui);
                     let (_, row) = ui
                         .row()
                         .w_fill()
-                        .h(36)
+                        .h(MORE_ROW_H)
+                        .border_t(1, t.border.alpha(0.65))
                         .px(16)
                         .gap(6)
                         .hover(|s| s.bg(t.accent.alpha(0.04)))
@@ -805,8 +808,7 @@ impl EasyTier {
                                 .clicked()
                                 && let Some(ip) = ip
                             {
-                                ui.copy_text(ip);
-                                super::success(ui, t!("ip-copied"));
+                                ui.copy_text_with_id("ip-copied", ip);
                             }
                         });
                     });
@@ -871,8 +873,7 @@ impl EasyTier {
                 Ok(bytes) => bytes,
                 Err(e) => return super::failure(ui, format_args!("{}: {e}", t!("share-config-failed"))),
             };
-            ui.copy_text(BASE64_STANDARD.encode(bytes));
-            super::success(ui, t!("share-config-copied"));
+            ui.copy_text_with_id("share-config-copied", BASE64_STANDARD.encode(bytes));
         }
         if connect {
             self.connect(index);
